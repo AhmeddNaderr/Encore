@@ -32,6 +32,22 @@ Read `standards/VIDEO-AND-ART-STANDARD.md` before starting. It holds the measure
 9. **Originality:** match the reference's quality and aesthetic family; never copy its game (hero concept, levels, names, copy). Translate the client's IP faithfully and prove it with a side-by-side against their original art.
 10. **Quality gate before delivery:** run verify.sh, make contact sheets, build reference side-by-sides (`starter-kit/tools/compare.sh`), score the 12 criteria in the standard (pass = all ≥ 8, technical = 10), and state anything unverified plainly.
 
+## Blender skills (installed in `.claude/skills/`)
+
+The **blender-skills** pack (94 skills, MIT, vendored from arjun988/blender-skills; see `.claude/skills/BLENDER-SKILLS-SOURCE.md`) is installed as project skills. Use it for every 3D asset.
+
+- **Route every asset task through `blender-director` first.** Write the Production Brief, then the discipline skill (`character-artist`, `prop-artist`, `hard-surface`, `environment-artist`, `vegetation-artist`), then the style skill (`stylized-style`, `anime-style`, `cartoon-style`, `chibi-style`, `comic-book-style`), then `materials` and `lighting`, then `asset-optimization`, then `export-pipeline`, then `qa-review`. Characters add `rigging` and `animation` (walk 16–24 frames, stylized).
+- **There is no Blender MCP here.** Follow `.claude/skills/blender-headless/SKILL.md`: headless Blender 5.3 via `starter-kit/blender/setup.sh` and `run.sh`, one reproducible bpy script per asset in `starter-kit/blender/assets/`, helpers in `starter-kit/blender/lib/encore_bpy.py`.
+- **Every Blender asset ships with:**
+  - the brief;
+  - a validation JSON with PASS within the polycount budget (never raise the budget to pass);
+  - a QA turntable sheet;
+  - a compare loop of at most three passes, with the gaps that remain stated;
+  - a GLB in `starter-kit/demo/assets/`;
+  - a review in the real engine (`demo/viewer.html?asset=<name>`, toon materials rebuilt by `engine/gltf.js toonify()`).
+- **Use Blender** for hero characters, hero props, pickups and modular structures, plus key art and character sheets that need Cycles or EEVEE quality. **Keep in three.js code** procedural scatter, terrain, water, sky, particles and anything animated per frame.
+- Ignore the pack's `.mcp.json` setup steps (Windows GUI bridge). They don't apply in cloud sessions.
+
 ## Starter kit quick reference
 
 ```bash

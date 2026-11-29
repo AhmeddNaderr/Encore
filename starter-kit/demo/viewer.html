@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blender asset viewer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0b16; overflow: hidden; }
+  #stage { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; background: #8fd3f4; }
+  #stage canvas.gl { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: block; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<script type="module" src="./viewer.js"></script>
+</body>
+</html>

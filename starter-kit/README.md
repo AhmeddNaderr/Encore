@@ -93,4 +93,7 @@ Lights must have `light.layers.enableAll()` so overlay particles are lit. Use `f
 | `capture/capture.mjs`, `capture/serve.mjs` | Headless capture to MP4 / stills / events, and a static dev server |
 | `audio/score.py` | Original procedural music and event-synced SFX, two-pass loudnorm |
 | `tools/verify.sh`, `tools/compare.sh`, `tools/fetch-reference.sh` | Technical gate, reference side-by-sides, reference download (kept outside the repo) |
-| `samples/` | The calibration render and stills from this kit |
+| `engine/gltf.js` | `loadGLB()`, `toonify()` (glTF PBR materials to the kit's cel material with rim light), `describe()` |
+| `demo/viewer.html` | Reviews a Blender GLB in the shipping look: turntable plus two fixed angles, with tri and material counts |
+| `blender/` | Headless Blender 5.3 pipeline (`setup.sh`, `run.sh`, `lib/encore_bpy.py`, `assets/*.py`). See `blender/README.md` |
+| `samples/` | The calibration render and stills from this kit; `samples/blender/` holds the relic's QA, key art, validation and in-game proof |

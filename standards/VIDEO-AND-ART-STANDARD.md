@@ -121,6 +121,28 @@ Takeaway: day worlds are **high-key and airy**, with large light areas and mid-s
 - **A payoff the world reacts to.** In the calibration level, braziers ignite, the bridge rebuilds and confetti fires.
 - **Character intro:** open on, or reach within the first two seconds, a close shot that shows the hero's face. Then pull into the gameplay camera.
 
+### 2.2c Asset production in Blender
+
+Hero characters, hero props, pickups and modular structures are modeled in **Blender** following the installed blender-skills pack, via the `blender-headless` adapter. Primitive-only assembly in code is for scatter and set dressing.
+
+Each Blender asset ships with:
+
+1. A **production brief** (blender-director template): type, style, triangle budget, pivot, export, active skills.
+2. A **reproducible bpy build script** in `starter-kit/blender/assets/`. The `.blend` file is not the source of truth.
+3. **Validation PASS** (`encore_bpy.validate`, which encodes the pack's validation-checklist) within `polycount-budgets`:
+
+   | Asset | Triangle budget |
+   |---|---|
+   | Stylized hero prop or pickup | ≤ 6k |
+   | Hero character for the kit camera | 15–40k |
+   | Background prop | 0.5–5k |
+
+4. A **QA turntable sheet** (four angles) and a **toon key-art still**. The look must hold up in both.
+5. Shape language consistent with role (stylized-style: friendly is round, danger is angular) and a **value ladder** of at least 15% between adjacent parts.
+6. **GLB export, reviewed in the real engine** (`demo/viewer.html`), then in game at every on-screen moment.
+
+See `starter-kit/samples/blender/` for the worked example (sunstone relic: three compare passes, 4,782 tris).
+
 ### 2.3 Camera and motion
 
 1. Third-person chase camera on critically damped springs (no jitter). Trailer offsets (intro swoop, reveal orbit, low-angle climbs) are layered on top of the follow, not cut to fake cameras.
@@ -184,7 +206,7 @@ Before delivering, do all of the following:
 | 9 | Audio | Original music, synced SFX, −14.5 LUFS / ≤ −1 dBTP. |
 | 10 | Client fidelity | Side-by-side with the client's original art proves the features are preserved. |
 | 11 | Originality | No reference-game elements copied. Concept, levels and copy are our own. |
-| 12 | Technical | verify.sh passes. Specs in the README match the file. |
+| 12 | Technical | verify.sh passes. Specs in the README match the file. Every Blender asset has a validation PASS JSON and a QA sheet. |
 
 ## 4. Don'ts
 

@@ -21,6 +21,7 @@ import {
   cypressGeometry, pricklyGeometry,
 } from './props.js';
 import { MergeBuilder } from '../engine/build.js';
+import { loadGLB, toonify } from '../engine/gltf.js';
 import { blotch, strata, planks, rope, glowSprite } from '../engine/textures.js';
 import { createWater } from '../engine/water.js';
 import { createSky, createClouds } from '../engine/sky.js';
@@ -562,6 +563,17 @@ gemGlow.scale.set(2.8, 2.8, 1);
 gemGlow.layers.set(LAYER_OVERLAY);
 gem.add(gemGlow);
 scene.add(gem);
+// ?relic=1 swaps the primitive pickup for the Blender-built relic (starter-kit/blender/assets/sunstone_relic.py).
+let relicObj = null;
+if (params.has('relic')) {
+  const r = toonify(await loadGLB('./assets/sunstone_relic.glb'), { rim: { color: '#FFF1C4', strength: 0.45 }, emissiveScale: 2.0 });
+  const rb = new THREE.Box3().setFromObject(r);
+  r.scale.setScalar(1.15 / Math.max(...rb.getSize(new THREE.Vector3()).toArray()));
+  r.position.y = 0.06;
+  gemMesh.visible = false;
+  gem.add(r);
+  relicObj = r;
+}
 const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 8, 48), flat('#FFE08A', { transparent: true, additive: true }));
 ring.layers.set(LAYER_OVERLAY);
 scene.add(ring);
@@ -870,6 +882,7 @@ function render(t) {
   gem.visible = !collected;
   gem.position.set(GEM_POS.x, GEM_POS.y + Math.sin(t * 2.6) * 0.13, GEM_POS.z);
   gemMesh.rotation.y = t * 2.1;
+  if (relicObj) { relicObj.rotation.y = t * 2.1; relicObj.rotation.z = Math.sin(t * 1.7) * 0.12; }
   gemGlow.material.opacity = 0.65 + 0.2 * Math.sin(t * 5.2);
   const ra = collected ? (t - S.collectT) / 0.45 : 2;
   ring.visible = ra < 1;
