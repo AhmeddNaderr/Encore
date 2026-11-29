@@ -1,0 +1,16 @@
+{
+  "name": "encore-starter-kit",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Encore Studio starter kit: toon-shaded 3D game template plus deterministic 1080p60 trailer capture.",
+  "type": "module",
+  "scripts": {
+    "serve": "node capture/serve.mjs",
+    "capture": "node capture/capture.mjs",
+    "calibrate": "node capture/capture.mjs --page demo/index.html --frames 420 --ss 2 --out out/calibration.mp4"
+  },
+  "dependencies": {
+    "@fontsource/rubik": "5.3.0",
+    "three": "0.187.0"
+  }
+}

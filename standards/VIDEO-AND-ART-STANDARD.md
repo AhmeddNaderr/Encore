@@ -1,0 +1,161 @@
+# Encore video & art standard
+
+**Applies to:** every game video, trailer, gameplay clip, key art, thumbnail, poster and in-game art produced in this repo.
+
+**Reference (the quality bar):** [Rubzem on X, 28 Nov 2026](https://x.com/Rubzem/status/2126786146789396689). It's a 40-second gameplay montage of a cel-shaded 3D physics platformer, built and played in the browser. The author describes it as procedural, ~250 KB, 34 levels, made with AI in about 90 minutes, and played by ~4,000 people.
+
+> The bar is **real, polished, playable-looking 3D gameplay**, captured at 1080p60. Our earlier concept videos (2D cut-out art, slideshow pans, restrained motion) are below this bar. The standard replaces them.
+
+We match the reference's **quality, production values and aesthetic family**. We never copy its game: no water-shapeshifting hero, no lighthouse-reef level set, no level names, captions or HUD copied 1:1. Every game we build is original, built around the client's IP and lore.
+
+---
+
+## 1. Measured breakdown of the reference
+
+Measured from the 1080p source with ffprobe/ffmpeg (scene detection, mpdecimate, ebur128) and frame inspection. Re-run with `starter-kit/tools/fetch-reference.sh`.
+
+| Property | Reference |
+|---|---|
+| Container | MP4, H.264 + AAC |
+| Resolution / rate | 1920×1080, **60 fps** (2,398 frames in 39.97 s) |
+| Video bitrate | ~9 Mbps |
+| Audio | AAC stereo, 44.1 kHz, 128 kbps; **−15.1 LUFS** integrated, LRA 3.1 LU, true peak −1.4 dBTP |
+| Motion | ~91% of frames are unique (mpdecimate kept 2,172 of 2,398); the rest are holds on the end card. True 60 fps gameplay motion, no motion blur, no camera shake. |
+| Shots | 10 shots: cuts at 1.77, 10.30, 14.53, 18.67, 23.10, 26.70, 28.33, 30.10, 35.70 s. Average 4 s, longest 8.5 s (a climb), shortest ~1.7 s. |
+| Opening | Starts **mid-gameplay at frame 0**. No logo, no title card. |
+| Ending | Level-complete card over live gameplay: headline line, stats pill, CTA pill. Held ~4 s. |
+| Worlds shown | 7 distinct biomes, each with its own palette and lighting: tropical midday reef, golden-hour orchard, violet crystal mine, sunset harbour, pastel terraced falls, volcanic night, moonlit finale. |
+
+### Visual language
+
+- **Geometry:** low-poly, chunky, readable shapes; props everywhere (plants, rocks, machinery, signage). No empty planes.
+- **Shading:** cel shading with 2–3 light bands. Cast shadows are soft-edged and **tinted** (cool or violet, never black). Bright sky ambient, high-key overall.
+- **Ink:** dark navy/plum outlines, ~2–3 px at 1080p, on silhouettes **and** creases. They thin and fade with distance. Texture-level line detail (brick courses, plank seams, rope twists) is painted into the surfaces.
+- **Textures:** procedural, hand-made look: two-tone soft blotches on grass and stone, speckles on sand, Voronoi-cracked lava and water tiles.
+- **Water:** turquoise shallows fading to deep blue, animated Voronoi cell lines, twinkling white surface dashes, white foam hugging every shoreline.
+- **Atmosphere:** strong aerial perspective. Distant islands go pale toward the horizon colour, and the horizon is in frame most of the time.
+- **Sky:** clean gradient with soft, painterly, flat-bottomed clouds.
+- **FX:** chunky low-poly particle spheres (lava, steam, splashes), lightning polylines, sparkles, drifting leaves, light beams. **Bloom only on emissive things** (lava, beacons, sparks, pickups).
+- **Hero:** always the most readable thing on screen: saturated, glossy or rim-lit, centred-ish in a third-person chase view.
+
+### Measured palettes (dominant colours per world)
+
+Use these as calibration targets for value and saturation, not as colours to copy.
+
+| World | Dominant colours |
+|---|---|
+| Tropical midday | `#50BDCF` `#76D6DD` `#91ECDA` `#D8FDF9` · ink `#534E66` |
+| Golden-hour orchard | `#FAD897` `#FBE3AB` `#E2CCA6` `#49623E` `#9A4938` `#523938` |
+| Crystal mine | `#352778` `#3D347E` `#5C538C` `#533E66` · cyan accent `#88B0B1` |
+| Sunset harbour | `#EDD9AF` `#838DB1` `#A58A76` `#7D474A` `#402D51` |
+| Pastel falls | `#E3DBAD` `#EFEAC1` `#A8C286` `#A3E194` `#76A272` |
+| Volcanic night | `#1E0F22` `#271229` `#682F25` `#CA7D3C` |
+| Moonlit finale | `#273373` `#2D4390` `#3B4E9F` `#838F8F` |
+
+Takeaway: day worlds are **high-key and airy**, with large light areas and mid-saturation hues. Night worlds keep strong local colour and use emissive accents, not a grey wash.
+
+### HUD and typography (measured at 1080p)
+
+| Element | Spec |
+|---|---|
+| Collectible counter | Top-left at (32, 30). Cream pill ~116×46 px, 3 px ink outline, hard dark drop shadow ~4 px. Icon plus "5 / 5" in heavy rounded sans ~24 px. |
+| Level tag | Under the counter at y≈88. Pill ~36 px tall: "18 · Level Name", ~16 px bold. |
+| Form / ability bar | Bottom centre, bottom edge ~34 px from the frame edge. 6–7 keycap pills ~128×58 px, 16 px gaps. Bold caps label ~18 px plus key hint ~13 px. Coloured accent stripe per ability. **Active state raised ~12 px, larger, tinted fill.** |
+| Caption | Lower-centre pill at y≈890, ~50 px tall, ~21 px semibold. One short, poetic, lore-carrying line of ≤ 8 words. |
+| Level title | Big white display type with a dark outline and drop shadow, upper third (y≈150–200, ~56–76 px). Fades in with a slight rise. |
+| End card | Headline (~56–70 px white, outlined) at the top, then a stats pill ("5 / 5 · 2:46 · R to replay"), then a **yellow CTA pill** ("ENTER — next: …"). |
+
+---
+
+## 2. The Encore standard (non-negotiable)
+
+### 2.1 Gameplay authenticity
+
+1. **Every shot is captured from a real game we built**: browser, Three.js (the starter kit), procedural, deterministic, playable with keyboard. Trailer moves are *played* (scripted input track or autopilot through the real physics) and captured frame by frame.
+2. **Never** substitute a slideshow, Ken Burns pans over stills, 2D cut-out puppetry, a fake fly-through, or AI-generated video clips for gameplay.
+3. **Every shot shows the signature mechanic and ends on a payoff** (pickup burst, structure assembling, door opening, transformation, level complete). No shot is just "walking around".
+4. **Variety:** a 30–45 s main cut shows **≥ 4 distinct worlds or set-pieces**, each with its own lighting preset and palette (target 6–7 like the reference). A 15 s cut shows ≥ 2.
+
+### 2.2 Art direction
+
+1. Stylised low-poly 3D, **cel-shaded** (2–3 bands, tinted shadows), **ink outlines on silhouettes and creases** (≈ 2–3 px at 1080p, fading with distance), procedural hand-made textures.
+2. High-key, airy daylight palettes. Saturated hero and pickups. Night and cave worlds lit by emissive accents plus bloom.
+3. **Aerial perspective** (fog to the horizon colour) and the horizon in frame for most outdoor shots.
+4. **Dense set dressing:** props on every surface, story props (dock, boat, machines, signs). No bare primitives, no empty floors.
+5. **Hero readability first:** a rim light or saturation contrast against every background. The silhouette reads at 1080p from the chase camera (hero ≈ 10–20% of frame height).
+6. **Client IP:** translate the client's characters and world faithfully into this style. Preserve silhouette, palette, signature features and accessories. Verify side by side with the original art (keep `art/side_by_side.png`). Where exact art is required (portraits, logos), use the original files in UI and end cards.
+7. **Key art, thumbnails and posters** are rendered from the same engine and presets at 2× supersampling, with the hero in an action pose. Never switch to a different illustration style for marketing art.
+
+### 2.3 Camera and motion
+
+1. Third-person chase camera on critically damped springs (no jitter). Trailer offsets (intro swoop, reveal orbit, low-angle climbs) are layered on top of the follow, not cut to fake cameras.
+2. Native 60 fps simulation and capture. No duplicated or dropped frames in motion. No motion blur. No shake except a deliberate small impact kick.
+3. Squash and stretch on jumps and landings. Anticipation and follow-through on the hero. Secondary motion (scarf, cloth, foliage, water).
+
+### 2.4 HUD, text and story
+
+1. HUD always on during gameplay: collectible counter, level tag, ability/form bar with a live active state, and captions. Built in DOM/CSS in the game itself, not composited in an editor.
+2. **Captions:** ≤ 8 words, lore-carrying, one per world beat. Level titles fade in at the start of a world.
+3. **End on a level-complete card:** headline line, stats pill, CTA pill with the next step (next level, play link or project CTA). Brand mark small, bottom right.
+4. Typography: heavy rounded sans (Rubik in the kit). White display type with an ink outline and drop shadow. Cream pills with a 3 px ink border and hard shadow.
+
+### 2.5 Pacing and edit
+
+| Cut | Length | Structure |
+|---|---|---|
+| Main | 30–45 s | Gameplay at frame 0 → 6–9 beats of 3–6 s (one world or set-piece each, payoff at the end of each) → level-complete card held 3–4 s |
+| Short | 15 s | Hook payoff in the first 2 s → 2–3 beats → end card |
+| Vertical | 1080×1920, 15–30 s | Re-framed from the same captures (render at 1080×1920 directly, don't crop the 16:9 file) |
+
+Cut on action, not mid-move. Hard cuts between worlds are fine (the reference uses them). Optionally whip in on a sound cue.
+
+### 2.6 Audio
+
+1. Original music only, composed for the piece. It builds, drops on the first payoff, and resolves on the end card.
+2. **A sound effect for every action**, placed from the game's event log (jump, land, pickup, build, complete, footsteps), so sync is frame-exact.
+3. Duck the music under big payoffs. Keep the low end dry and punchy.
+4. Master: **−14.5 LUFS ± 0.5 integrated, true peak ≤ −1.0 dBTP**. 48 kHz stereo, AAC 256 kbps in the MP4, 24-bit WAV kept in sources.
+
+### 2.7 Technical spec for deliverables
+
+| Item | Spec |
+|---|---|
+| Video | H.264 High @ L4.2, yuv420p, **1920×1080, 60 fps CFR**, CRF ≤ 18 (kit default 16), BT.709 primaries/transfer/matrix tagged, `+faststart`, GOP 2 s |
+| Render | 2× supersampled (`--ss 2`), Lanczos-downsampled, PNG frames piped straight to x264 (no lossy intermediates) |
+| Audio | AAC-LC 256 kbps, 48 kHz stereo |
+| Verification | `starter-kit/tools/verify.sh file.mp4` passes every check |
+| Files | `videos/<project>/` with README (download links, length, specs), SHA256SUMS, quality report, audio sources/licences, source package |
+
+---
+
+## 3. Quality gate
+
+Before delivering, do all of the following:
+
+1. Run `starter-kit/tools/verify.sh` on every MP4. All technical checks must pass.
+2. Make 1 fps contact sheets of the cut, and build side-by-side frames against the reference with `starter-kit/tools/compare.sh`. Open them and look.
+3. Score each line 1–10 with evidence (frame numbers, files). **Pass = every line ≥ 8 and technical = 10.** If something can't be verified (for example, perceptual review of full-speed motion), say so; don't round up.
+
+| # | Criterion | What a 9 looks like |
+|---|---|---|
+| 1 | Gameplay authenticity | Every frame comes from the real game. The mechanic is visible in every shot. |
+| 2 | Art direction match | Side by side with the reference, it reads as the same production tier: cel bands, tinted shadows, ink lines, haze, density. |
+| 3 | Hero readability | The hero is found instantly in every frame. |
+| 4 | Composition | Horizon and depth layers, clean foreground, no prop blocking the action. |
+| 5 | Motion | 60 fps, smooth camera, squash and stretch, secondary motion, no pops. |
+| 6 | HUD and type polish | Pixel-clean pills, live states, captions ≤ 8 words, outlined titles, end card. |
+| 7 | World variety | ≥ 4 worlds (main cut), each with a distinct preset. |
+| 8 | Payoffs | Every shot ends on a visible payoff. |
+| 9 | Audio | Original music, synced SFX, −14.5 LUFS / ≤ −1 dBTP. |
+| 10 | Client fidelity | Side-by-side with the client's original art proves the features are preserved. |
+| 11 | Originality | No reference-game elements copied. Concept, levels and copy are our own. |
+| 12 | Technical | verify.sh passes. Specs in the README match the file. |
+
+## 4. Don'ts
+
+- Don't open on a logo or title card. Open on gameplay.
+- Don't use 30 fps, 720p masters, letterboxing, or crops of a 16:9 render for vertical.
+- Don't use black shadows, untextured primitives, pure-black ink, or bloom on everything.
+- Don't use walls of text, captions longer than one line, or unreadable small type.
+- Don't use stock music, unlicensed samples, or a silent video.
+- Don't claim "AAA", founder approval, or player numbers we don't have.

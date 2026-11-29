@@ -1,0 +1,41 @@
+# Encore Studio: working rules
+
+This repo holds Encore Studio's game concept videos (`videos/<project>/`), the production standard (`standards/`), and the starter kit used to build and capture games (`starter-kit/`).
+
+## Standing instruction: game videos and game art
+
+The owner's standing instruction: whenever you build a **video for a game** (trailer, gameplay clip, teaser, vertical cut) **or art for a game** (in-game art, key art, thumbnails, posters), it must match the quality, style and effort of this reference:
+https://x.com/Rubzem/status/2126786146789396689 (40 s of real cel-shaded 3D platformer gameplay, 1080p60).
+
+Read `standards/VIDEO-AND-ART-STANDARD.md` before starting. It holds the measured breakdown, the full spec and the quality gate. The short version:
+
+1. **Real gameplay only.** Build an actual playable browser game (start from `starter-kit/`) and capture it deterministically at 1920×1080 / 60 fps. Never ship slideshows, Ken Burns pans, 2D cut-out puppetry, fake fly-throughs, or AI-generated clips standing in for gameplay.
+2. **Art direction:** stylised low-poly 3D, cel shading (2–3 bands, tinted shadows), ink outlines on silhouettes and creases, procedural hand-made textures, high-key airy palettes, aerial haze with the horizon in frame, dense set dressing, a rim-lit readable hero, bloom only on emissive things.
+3. **Every shot shows the signature mechanic and ends on a payoff.** The main cut (30–45 s) opens on gameplay at frame 0 (no logo intro) and has 6–9 beats of 3–6 s across ≥ 4 distinct worlds, each with its own lighting preset. It ends on a level-complete card: headline, stats pill, CTA pill.
+4. **HUD in the game itself:** collectible counter, level tag, ability bar with a live active state, ≤ 8-word lore captions, outlined level titles. Heavy rounded type (Rubik), cream pills with ink borders.
+5. **Audio:** original music that builds, drops on the first payoff and resolves on the end card, plus a sound effect for every action from the game's event log. Master to −14.5 LUFS, ≤ −1 dBTP, 48 kHz.
+6. **Delivery spec:** H.264 High, yuv420p, CRF ≤ 18, BT.709 tags, faststart, 2× supersampled render, AAC 256 kbps. `starter-kit/tools/verify.sh` must pass.
+7. **Art** (key art, thumbnails, posters) is rendered from the same engine and presets at 2× SS. Never a different style.
+8. **Originality:** match the reference's quality and aesthetic family; never copy its game (hero concept, levels, names, copy). Translate the client's IP faithfully and prove it with a side-by-side against their original art.
+9. **Quality gate before delivery:** run verify.sh, make contact sheets, build reference side-by-sides (`starter-kit/tools/compare.sh`), score the 12 criteria in the standard (pass = all ≥ 8, technical = 10), and state anything unverified plainly.
+
+## Starter kit quick reference
+
+```bash
+cd starter-kit && npm ci                                   # three.js + Rubik (pinned)
+node capture/serve.mjs 8080                                # play: http://localhost:8080/demo/
+node capture/capture.mjs --page demo/index.html --out out/clip-video.mp4 --ss 2      # 1080p60 capture + events.json
+python3 -I audio/score.py out/clip-video.events.json out/clip-audio.wav              # music + synced SFX, mastered
+ffmpeg -i out/clip-video.mp4 -i out/clip-audio.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest out/clip.mp4
+tools/verify.sh out/clip.mp4                               # technical gate
+```
+
+- `starter-kit/engine/`: renderer and deterministic clock (`core.js`), cel materials, rim light, seam fix (`toon.js`), ink outline pass (`ink.js`), post stack (`post.js`), water, sky, particles, HUD, chase camera.
+- `starter-kit/demo/`: "Sunstone Mesas", the calibration level. Copy it as the template for a new game; replace the world, hero, mechanic and copy.
+- Determinism rules: seeded RNG only (`mulberry32`), fixed-step simulation, `render()` must not mutate state, all HUD animation driven from the frame clock. Headless Chromium renders through SwiftShader: roughly 1.4 s per frame at 1×, 4.5 s per frame at 2× SS. Run long captures in the background.
+
+## Repo conventions
+
+- Deliverables go in `videos/<project>/`: MP4s (≤ 100 MB each for GitHub), README with download links and specs, SHA256SUMS, quality report, audio sources and licences, a source package ZIP.
+- Unofficial client concepts carry the "Unofficial concept by Encore Studio, not affiliated" notice. Never claim endorsement, allocations or player numbers.
+- Don't commit `node_modules/` or `starter-kit/out/`.
