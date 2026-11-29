@@ -5,11 +5,12 @@ Everything here was rendered by this kit in a cloud container: headless Chromium
 | File | What |
 |---|---|
 | `sunstone-mesas-calibration.mp4` | 8.5 s gameplay capture, 1920×1080, 60 fps, with an original score and event-synced SFX. Opens on gameplay, title beat, jump, last-sunstone burst, the bridge rebuilding plank by plank (each plank one note higher), the crossing, a camera reveal, and the level-complete card. |
-| `stills/` | Frames from the capture: opening, jump apex, pickup burst, planks flying in, crossing, end card |
+| `stills/01…06-*.jpg` | Frames from the capture: opening title, jump apex, sunstone burst, planks flying in, bridge crossing, level complete |
 | `keyart-16x9.png`, `keyart-9x16.png`, `thumbnail-1280x720.jpg` | Key art and thumbnail: the same engine and look, poster camera and lighting, title lockup |
 | `vertical-gameplay.jpg`, `vertical-endcard.jpg` | Native 1080×1920 frames (`--vertical`), not crops |
 | `preset-golden.jpg`, `preset-night.jpg` | The same moment under the golden-hour and night presets (lamps, point lights, fireflies, bloom) |
-| `QUALITY-REPORT.md` | Verification output and the scored quality gate |
+| `QUALITY-REPORT.md` | Verification output, side-by-side review notes, scored quality gate |
+| `SHA256SUMS` | Checksums for the video and key art |
 
 Reproduce:
 
