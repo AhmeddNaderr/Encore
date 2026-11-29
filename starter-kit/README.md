@@ -42,7 +42,7 @@ tools/verify.sh out/clip.mp4
 tools/compare.sh out/clip.mp4          # side-by-side against the reference + contact sheets
 ```
 
-Speed in a cloud container (SwiftShader, 4 CPUs): about **1.4 s per frame at `--ss 1`** and **4.5–5 s per frame at `--ss 2`**. A 40 s main cut (2,400 frames) at 2× takes about 3 hours, so run it in the background and preview at 1× first. On a machine with a real GPU it's much faster.
+Speed in a cloud container (SwiftShader, 4 CPUs) with the full-detail calibration scene: about **1.9 s per frame at `--ss 1`** and **about 6 s per frame at `--ss 2`**. A 40 s main cut (2,400 frames) at 2× takes about 4 hours, so run it in the background and preview at 1× first. On a machine with a real GPU it's much faster.
 
 ## Build a new game from the template
 
@@ -58,6 +58,9 @@ Speed in a cloud container (SwiftShader, 4 CPUs): about **1.4 s per frame at `--
 - Simulation state changes only in `step(dt, t)`, which runs at a fixed 120 Hz. `render(t)` reads state and sets transforms, uniforms and HUD, and must not mutate history.
 - Ambient animation (clouds, water, motes) must be a pure function of `t`.
 - Pass `fonts: HUD_FONTS` to `run()` so frame 0 never renders in a fallback font.
+- Canvas text (sign boards) must be redrawn after fonts load: call `texture.redraw()` on the first render.
+- Foliage sway (`addSway`) belongs on the overlay layer only. The ink pass renders un-swayed normals, so swaying inked objects would get drifting lines.
+- Keep the camera's path clear of tall props (lintels, roofs). Check stills at the moments where the chase camera passes over structures.
 
 ### Render layers (ink pass)
 
@@ -81,8 +84,12 @@ Lights must have `light.layers.enableAll()` so overlay particles are lit. Use `f
 | `engine/textures.js` | Procedural blotch, strata, plank, rope, cloud and glow textures |
 | `engine/particles.js` | Deterministic instanced puffs, sparks, shards |
 | `engine/hud.js` | HUD components and outlined display type |
-| `engine/camera.js` | Chase camera on critically damped springs |
-| `demo/` | "Sunstone Mesas" calibration level (original): collect the last sunstone and the bridge rebuilds itself |
+| `engine/camera.js` | Chase camera on critically damped springs. Per-frame offsets cover yaw, distance, height, look-ahead and stiffness; `snap()` handles the first frame and hard cuts. |
+| `engine/build.js` | `MergeBuilder` (static detail merged per material) and `Instancer` (repeated props) |
+| `demo/` | "Sunstone Mesas" calibration level (original): collect the last sunstone and the braziers ignite while the bridge rebuilds itself |
+| `demo/hero.js` | "Ollo", the detailed hero rig. 60+ parts: full face with blink and expressions, woven poncho with fringe, striped scarf, rucksack with bedroll and lantern, pendant, boots, secondary motion. |
+| `demo/props.js` | Camp, sun shrine, arch gate with pennants, adobe houses, watchtower, sailboat, buoys, waterfall, birds, butterflies, smoke, stone arch, hills, vegetation geometries |
+| `demo/character.html` | Turnaround character sheet rendered in-engine (`--page demo/character.html --stills 0 --stills-only`) |
 | `capture/capture.mjs`, `capture/serve.mjs` | Headless capture to MP4 / stills / events, and a static dev server |
 | `audio/score.py` | Original procedural music and event-synced SFX, two-pass loudnorm |
 | `tools/verify.sh`, `tools/compare.sh`, `tools/fetch-reference.sh` | Technical gate, reference side-by-sides, reference download (kept outside the repo) |

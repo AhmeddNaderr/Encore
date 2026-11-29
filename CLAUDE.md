@@ -15,9 +15,22 @@ Read `standards/VIDEO-AND-ART-STANDARD.md` before starting. It holds the measure
 4. **HUD in the game itself:** collectible counter, level tag, ability bar with a live active state, ≤ 8-word lore captions, outlined level titles. Heavy rounded type (Rubik), cream pills with ink borders.
 5. **Audio:** original music that builds, drops on the first payoff and resolves on the end card, plus a sound effect for every action from the game's event log. Master to −14.5 LUFS, ≤ −1 dBTP, 48 kHz.
 6. **Delivery spec:** H.264 High, yuv420p, CRF ≤ 18, BT.709 tags, faststart, 2× supersampled render, AAC 256 kbps. `starter-kit/tools/verify.sh` must pass.
-7. **Art** (key art, thumbnails, posters) is rendered from the same engine and presets at 2× SS. Never a different style.
-8. **Originality:** match the reference's quality and aesthetic family; never copy its game (hero concept, levels, names, copy). Translate the client's IP faithfully and prove it with a side-by-side against their original art.
-9. **Quality gate before delivery:** run verify.sh, make contact sheets, build reference side-by-sides (`starter-kit/tools/compare.sh`), score the 12 criteria in the standard (pass = all ≥ 8, technical = 10), and state anything unverified plainly.
+7. **Detail density** (the owner pushed for this explicitly). Heroes need 40+ modelled parts:
+   - a full expressive face that blinks;
+   - patterned layered costume, 3+ accessories and 3+ secondary-motion pieces;
+   - a turnaround sheet.
+
+   Every world beat needs:
+   - 2+ story structures and 6+ layered vegetation and prop types;
+   - sculpted cliffs (ledges, outcrops, vines);
+   - ambient life;
+   - foreground, midground and background layers;
+   - a payoff the world reacts to.
+
+   Open on a close shot of the hero's face. See standard §2.2b and `starter-kit/demo/hero.js` / `props.js`.
+8. **Art** (key art, thumbnails, posters, character sheets) is rendered from the same engine and presets at 2× SS. Never a different style.
+9. **Originality:** match the reference's quality and aesthetic family; never copy its game (hero concept, levels, names, copy). Translate the client's IP faithfully and prove it with a side-by-side against their original art.
+10. **Quality gate before delivery:** run verify.sh, make contact sheets, build reference side-by-sides (`starter-kit/tools/compare.sh`), score the 12 criteria in the standard (pass = all ≥ 8, technical = 10), and state anything unverified plainly.
 
 ## Starter kit quick reference
 
@@ -32,6 +45,10 @@ tools/verify.sh out/clip.mp4                               # technical gate
 
 - `starter-kit/engine/`: renderer and deterministic clock (`core.js`), cel materials, rim light, seam fix (`toon.js`), ink outline pass (`ink.js`), post stack (`post.js`), water, sky, particles, HUD, chase camera.
 - `starter-kit/demo/`: "Sunstone Mesas", the calibration level. Copy it as the template for a new game; replace the world, hero, mechanic and copy.
+  - `hero.js`: the detailed hero rig (face, costume, accessories, secondary motion).
+  - `props.js`: structures, vegetation, life and landmarks.
+  - `character.html`: the turnaround sheet.
+- `starter-kit/engine/build.js`: `MergeBuilder` (static detail, one mesh per material) and `Instancer` (thousands of props). `toon.js` has `addSway()` for overlay foliage.
 - Determinism rules: seeded RNG only (`mulberry32`), fixed-step simulation, `render()` must not mutate state, all HUD animation driven from the frame clock. Headless Chromium renders through SwiftShader: roughly 1.4 s per frame at 1×, 4.5 s per frame at 2× SS. Run long captures in the background.
 
 ## Repo conventions

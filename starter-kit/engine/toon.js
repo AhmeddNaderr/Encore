@@ -55,6 +55,35 @@ export function addRim(material, { color = '#FFFFFF', strength = 0.35, power = 2
 }
 
 /**
+ * Wind sway for foliage on the OVERLAY layer (grass, flowers, reeds). Displaces vertices by height
+ * in object space, phase-shifted per instance. Keep inked (solid-layer) objects still: the ink pass
+ * renders un-swayed normals and lines would drift. Update `material.userData.sway.value = t` per frame.
+ */
+export function addSway(material, { amp = 0.06, speed = 1.6 } = {}) {
+  const swayTime = { value: 0 };
+  const prev = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, r) => {
+    prev?.(shader, r);
+    shader.uniforms.swayTime = swayTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float swayTime;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec2 swayP = instanceMatrix[3].xz;
+        #else
+          vec2 swayP = modelMatrix[3].xz;
+        #endif
+        float swayK = ${amp.toFixed(4)} * pow(max(position.y, 0.0), 1.4);
+        transformed.x += sin(swayTime * ${speed.toFixed(3)} + swayP.x * 0.37 + swayP.y * 0.23) * swayK;
+        transformed.z += cos(swayTime * ${(speed * 0.8).toFixed(3)} + swayP.y * 0.31 - swayP.x * 0.17) * swayK * 0.6;`);
+  };
+  const prevKey = material.customProgramCacheKey?.bind(material);
+  material.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}-sway-${amp}-${speed}`;
+  material.userData.sway = swayTime;
+  return material;
+}
+
+/**
  * Average normals across duplicated vertices (UV seams) whose normals are within maxAngle,
  * so the ink pass does not draw a false crease down every cylinder seam.
  */

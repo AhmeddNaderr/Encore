@@ -46,6 +46,8 @@ const CSS = `
 .vertical .hud-abilities { bottom: 70px; }
 /* Key art lockup: the same type system as the HUD, composed for a poster/thumbnail. */
 .keyart-lockup { position: absolute; left: 96px; bottom: 92px; display: flex; flex-direction: column; gap: 14px; }
+.keyart-lockup.compact { left: 64px; top: 52px; bottom: auto; }
+.keyart-lockup.compact .outlined { font-size: 72px; }
 .keyart-lockup .outlined { font-size: 112px; letter-spacing: 3px; }
 .keyart-lockup .o-stroke { -webkit-text-stroke: 14px var(--ink); text-shadow: 0 10px 0 rgba(31,27,51,0.6); }
 .keyart-lockup .ka-sub { align-self: flex-start; position: relative; height: 54px; padding: 0 26px; font-weight: 800; font-size: 22px; letter-spacing: 1px; }
@@ -55,13 +57,13 @@ const CSS = `
 `;
 
 /** Poster/thumbnail title lockup in the HUD's type system. Lines of `title` split on \n. */
-export function createLockup(stage, { title = '', subtitle = '' } = {}) {
+export function createLockup(stage, { title = '', subtitle = '', compact = false } = {}) {
   if (!document.getElementById('encore-hud-css')) {
     const style = el('style', null, document.head, CSS);
     style.id = 'encore-hud-css';
   }
   const root = el('div', 'hud' + (stage.offsetHeight > stage.offsetWidth ? ' vertical' : ''), stage);
-  const box = el('div', 'keyart-lockup', root);
+  const box = el('div', 'keyart-lockup' + (compact ? ' compact' : ''), root);
   title.split('\n').forEach((line) => el('div', null, box, outlined(line)));
   if (subtitle) el('div', 'pill ka-sub', box, subtitle);
   return root;

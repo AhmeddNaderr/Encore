@@ -250,7 +250,23 @@ def sfx_complete():
     return chord + sparkle * 0.6
 
 
+def sfx_ignite():
+    # Two braziers catching: a low "whoomp" swell, then crackle.
+    dur = 1.4
+    t = t_axis(dur)
+    body = fft_filter(rng.standard_normal(len(t)), lo=120, hi=1800) * (np.clip(t / 0.06, 0, 1) * np.exp(-t / 0.35))
+    thump = np.sin(2 * np.pi * np.cumsum(70 + 60 * np.exp(-t / 0.08)) / SR) * np.exp(-t / 0.18) * 0.6
+    crackle = np.zeros_like(t)
+    for _ in range(40):
+        i0 = int(rng.uniform(0.08, dur - 0.05) * SR)
+        n = int(0.004 * SR)
+        crackle[i0:i0 + n] += rng.standard_normal(n) * np.exp(-np.arange(n) / (0.0012 * SR)) * rng.uniform(0.2, 0.6)
+    crackle = fft_filter(crackle, lo=1500) * np.exp(-t / 0.8)
+    return (body * 0.5 + thump + crackle * 0.5) * 0.7
+
+
 SFX_FOR = {
+    'ignite': lambda e: (sfx_ignite(), 0.9, 0.0),
     'step': lambda e: (sfx_step(e.get('surface', 'grass')), 0.9, rng.uniform(-0.15, 0.15)),
     'jump': lambda e: (sfx_jump(), 1.0, 0.0),
     'land': lambda e: (sfx_land(e.get('speed', 10)), 1.0, 0.0),

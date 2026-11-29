@@ -29,6 +29,7 @@ const InkShader = {
     fadeStart: { value: 70 },
     fadeEnd: { value: 260 },
     opacity: { value: 1 },
+    creaseWeight: { value: 0.78 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -37,7 +38,7 @@ const InkShader = {
   fragmentShader: /* glsl */ `
     uniform sampler2D tColor, tNormal, tDepthN, tDepthC;
     uniform vec2 texel;
-    uniform float near, far, lineWidth, depthThreshold, normalThreshold, inkMix, fadeStart, fadeEnd, opacity;
+    uniform float near, far, lineWidth, depthThreshold, normalThreshold, inkMix, fadeStart, fadeEnd, opacity, creaseWeight;
     uniform vec3 ink;
     varying vec2 vUv;
     float lin(float d) { float z = d * 2.0 - 1.0; return (2.0 * near * far) / (far + near - z * (far - near)); }
@@ -60,7 +61,7 @@ const InkShader = {
       // Crease edges from normal changes.
       float nEdge = length(nA - nB) + length(nC - nD);
       float lineN = smoothstep(normalThreshold, normalThreshold * 1.45, nEdge);
-      float line = max(lineD, lineN);
+      float line = max(lineD, lineN * creaseWeight);
       line *= (1.0 - smoothstep(fadeStart, fadeEnd, dmin)) * opacity;
       vec3 inkCol = mix(c.rgb * 0.22, ink, inkMix);
       gl_FragColor = vec4(mix(c.rgb, inkCol, line), 1.0);

@@ -86,6 +86,41 @@ Takeaway: day worlds are **high-key and airy**, with large light areas and mid-s
 6. **Client IP:** translate the client's characters and world faithfully into this style. Preserve silhouette, palette, signature features and accessories. Verify side by side with the original art (keep `art/side_by_side.png`). Where exact art is required (portraits, logos), use the original files in UI and end cards.
 7. **Key art, thumbnails and posters** are rendered from the same engine and presets at 2× supersampling, with the hero in an action pose. Never switch to a different illustration style for marketing art.
 
+### 2.2b Detail density (minimums; the owner asked for more detail in characters and backgrounds)
+
+"Readable" is not enough. Every frame should reward a pause. Treat these as floors, not targets. Model them on `starter-kit/demo/hero.js` and `starter-kit/demo/props.js`.
+
+**Hero (and any featured character):**
+- 40+ distinct modelled parts. Primitive blobs alone do not pass.
+- A full face:
+  - sclera, coloured iris and pupil, two catch-lights and lids;
+  - brows that move;
+  - two or more mouth states (smile and open);
+  - nose, cheeks and hair.
+- A blink and expression changes driven by gameplay: excited on pickups and jumps, cheering on completion.
+- Layered costume with real pattern work (woven bands, stripes, trims, stitching), plus three or more accessories that tell who the character is (pack, lantern, pendant, tools).
+- Three or more secondary-motion elements (scarf tails, pompom, fringe, lantern, cloth).
+- Hands and feet modelled (cuffs, mittens or fingers, boots with soles).
+- Readable from behind as well, since the gameplay camera mostly sees the back.
+- Ship a **turnaround sheet** (front, ¾, side, back) rendered in-engine. See `starter-kit/samples/character-sheet.png`.
+
+**World, per beat or world:**
+- **Two or more story structures** that explain the place: camp, shrine, gate, village, tower, dock, boats.
+- **Six or more vegetation and prop types** in layers:
+  - ground cover (grass tufts and flowers that sway);
+  - shrubs;
+  - two or more tree species;
+  - succulents or rocks;
+  - fruit and flowers for colour accents.
+- **Sculpted terrain:** walls with ledges, rock outcrops, hanging vines and grass drips. No smooth extruded shapes.
+- **Ambient life:** birds, insects, smoke, falling water, bobbing boats or flags. Something moves in every shot besides the hero.
+- **Three depth layers:**
+  - foreground framing (props passing the lens, flames, posts);
+  - midground playfield;
+  - background landmarks (natural arch, distant hills) softened by haze.
+- **A payoff the world reacts to.** In the calibration level, braziers ignite, the bridge rebuilds and confetti fires.
+- **Character intro:** open on, or reach within the first two seconds, a close shot that shows the hero's face. Then pull into the gameplay camera.
+
 ### 2.3 Camera and motion
 
 1. Third-person chase camera on critically damped springs (no jitter). Trailer offsets (intro swoop, reveal orbit, low-angle climbs) are layered on top of the follow, not cut to fake cameras.
@@ -139,8 +174,8 @@ Before delivering, do all of the following:
 | # | Criterion | What a 9 looks like |
 |---|---|---|
 | 1 | Gameplay authenticity | Every frame comes from the real game. The mechanic is visible in every shot. |
-| 2 | Art direction match | Side by side with the reference, it reads as the same production tier: cel bands, tinted shadows, ink lines, haze, density. |
-| 3 | Hero readability | The hero is found instantly in every frame. |
+| 2 | Art direction match and density | Side by side with the reference, it reads as the same production tier: cel bands, tinted shadows, ink lines, haze. The world meets the §2.2b detail floors in every beat. |
+| 3 | Hero readability and detail | The hero is found instantly in every frame. The face, costume and accessories meet the §2.2b floors, and a turnaround sheet exists. |
 | 4 | Composition | Horizon and depth layers, clean foreground, no prop blocking the action. |
 | 5 | Motion | 60 fps, smooth camera, squash and stretch, secondary motion, no pops. |
 | 6 | HUD and type polish | Pixel-clean pills, live states, captions ≤ 8 words, outlined titles, end card. |

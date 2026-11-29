@@ -200,3 +200,138 @@ export function glowSprite({ size = 128, inner = 'rgba(255,255,255,1)', outer = 
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Pattern textures for characters, fabrics and buildings (detail density without image assets).
+// ---------------------------------------------------------------------------------------------
+
+/** Stripes. colors cycle; widths are relative. vertical=true stripes run along V (vary along U). */
+export function stripes({ colors = ['#FFC93C', '#FF6B6B'], widths = null, size = 256, vertical = true, repeat = [1, 1], edge = null }) {
+  const [c, ctx] = canvas2d(size);
+  const w = widths || colors.map(() => 1);
+  const total = w.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  colors.forEach((col, i) => {
+    const len = (w[i] / total) * size;
+    ctx.fillStyle = col;
+    if (vertical) ctx.fillRect(acc, 0, len + 1, size); else ctx.fillRect(0, acc, size, len + 1);
+    if (edge) { ctx.fillStyle = edge; if (vertical) ctx.fillRect(acc, 0, 2, size); else ctx.fillRect(0, acc, size, 2); }
+    acc += len;
+  });
+  return finish(c, repeat);
+}
+
+/**
+ * Woven textile: a base colour with horizontal pattern bands (zigzag, diamonds, dots, stripe).
+ * bands: [{ v0, v1, kind: 'zigzag'|'diamond'|'dots'|'stripe', bg, fg, fg2 }] in 0..1 of height (v=0 at bottom).
+ */
+export function weave({ base = '#6C5CE7', bands = [], w = 512, h = 512, repeat = [1, 1], grain = 'rgba(0,0,0,0.05)', seed = 9 }) {
+  const [c, ctx] = canvas2d(w, h);
+  ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
+  const rand = mulberry32(seed);
+  // fine weave grain
+  ctx.fillStyle = grain;
+  for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+  for (let i = 0; i < 900; i++) ctx.fillRect(rand() * w, rand() * h, 2, 1);
+  for (const b of bands) {
+    const y0 = h * (1 - b.v1), y1 = h * (1 - b.v0), bh = y1 - y0;
+    if (b.bg) { ctx.fillStyle = b.bg; ctx.fillRect(0, y0, w, bh); }
+    ctx.fillStyle = b.fg || '#FFC93C';
+    const n = b.count || 16, step = w / n;
+    if (b.kind === 'zigzag') {
+      ctx.beginPath();
+      ctx.moveTo(0, y1);
+      for (let i = 0; i <= n; i++) { ctx.lineTo(i * step, i % 2 ? y0 + bh * 0.25 : y1 - bh * 0.25); }
+      ctx.lineTo(w, y1); ctx.closePath(); ctx.fill();
+    } else if (b.kind === 'diamond') {
+      for (let i = 0; i < n; i++) {
+        const cx = (i + 0.5) * step, cy = (y0 + y1) / 2;
+        ctx.fillStyle = i % 2 ? (b.fg2 || b.fg) : b.fg;
+        ctx.beginPath(); ctx.moveTo(cx, y0 + bh * 0.12); ctx.lineTo(cx + step * 0.42, cy); ctx.lineTo(cx, y1 - bh * 0.12); ctx.lineTo(cx - step * 0.42, cy); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = b.bg || base;
+        ctx.beginPath(); ctx.arc(cx, cy, Math.min(step, bh) * 0.12, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (b.kind === 'dots') {
+      for (let i = 0; i < n; i++) { ctx.fillStyle = i % 2 ? (b.fg2 || b.fg) : b.fg; ctx.beginPath(); ctx.arc((i + 0.5) * step, (y0 + y1) / 2, bh * 0.28, 0, Math.PI * 2); ctx.fill(); }
+    } else {
+      ctx.fillRect(0, y0, w, bh);
+    }
+  }
+  return finish(c, repeat);
+}
+
+/** Adobe / plaster: soft blotches, hairline cracks, darker base grime. */
+export function plaster({ base = '#F1D2A6', spot = '#E7C090', size = 512, seed = 41, repeat = [1, 1] }) {
+  const tex = blotch({ base, spot, size, scale: 4, threshold: 0.52, soft: 0.06, speckle: 'rgba(120,80,50,0.25)', speckleCount: 220, speckleSize: [0.8, 1.8], seed, repeat });
+  const c = tex.image, ctx = c.getContext('2d');
+  const rand = mulberry32(seed + 3);
+  ctx.strokeStyle = 'rgba(120,70,40,0.28)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  for (let i = 0; i < 10; i++) {
+    let x = rand() * size, y = rand() * size;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    for (let s = 0; s < 5; s++) { x += (rand() - 0.5) * 30; y += (rand() - 0.5) * 30; ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+  const g = ctx.createLinearGradient(0, size * 0.75, 0, size);
+  g.addColorStop(0, 'rgba(150,90,50,0)'); g.addColorStop(1, 'rgba(150,90,50,0.25)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Leather with a stitched border and soft wear. */
+export function leather({ base = '#9A6234', dark = '#7A4826', stitch = '#F3D9A8', size = 256, seed = 17, repeat = [1, 1] }) {
+  const tex = blotch({ base, spot: dark, size, scale: 3, threshold: 0.56, soft: 0.08, seed, repeat });
+  const c = tex.image, ctx = c.getContext('2d');
+  ctx.strokeStyle = stitch; ctx.lineWidth = 3; ctx.setLineDash([9, 7]);
+  ctx.strokeRect(12, 12, size - 24, size - 24);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Cut stone blocks with mortar lines (pillars, arches, ruins). Optional carved sun glyph band. */
+export function blocks({ base = '#E9D6B8', alt = '#DCC4A0', mortar = '#9C8466', rows = 6, cols = 3, size = 512, seed = 23, glyphRow = -1, repeat = [1, 1] }) {
+  const [c, ctx] = canvas2d(size);
+  const rand = mulberry32(seed);
+  const rh = size / rows;
+  for (let r = 0; r < rows; r++) {
+    const off = (r % 2) * (size / cols / 2);
+    for (let k = -1; k <= cols; k++) {
+      const x = k * (size / cols) + off;
+      ctx.fillStyle = rand() < 0.5 ? base : alt;
+      ctx.fillRect(x, r * rh, size / cols, rh);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x + 3, r * rh + 3, size / cols - 6, 4);
+      ctx.fillStyle = 'rgba(0,0,0,0.06)';
+      for (let d = 0; d < 6; d++) ctx.fillRect(x + rand() * size / cols, r * rh + rand() * rh, 3, 2);
+    }
+    ctx.fillStyle = mortar; ctx.fillRect(0, r * rh, size, 3);
+    for (let k = -1; k <= cols; k++) ctx.fillRect(k * (size / cols) + off, r * rh, 3, rh);
+    if (r === glyphRow) {
+      ctx.strokeStyle = mortar; ctx.lineWidth = 4;
+      for (let k = 0; k < cols * 2; k++) {
+        const cx = (k + 0.5) * size / (cols * 2), cy = (r + 0.5) * rh, rr = rh * 0.22;
+        ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.stroke();
+        for (let a = 0; a < 8; a++) { const an = a * Math.PI / 4; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * rr * 1.4, cy + Math.sin(an) * rr * 1.4); ctx.lineTo(cx + Math.cos(an) * rr * 1.9, cy + Math.sin(an) * rr * 1.9); ctx.stroke(); }
+      }
+    }
+  }
+  return finish(c, repeat);
+}
+
+/** Painted wooden sign board. Draw after fonts load (call again from the first render). */
+export function signBoard({ text = 'SIGN', base = '#C9925A', dark = '#8E5E33', ink = '#2A1B14', w = 512, h = 128, font = '800 64px Rubik' }) {
+  const tex = planks({ count: 2, base, dark, seam: '#4A2E1A', size: 256, seed: 77, nails: true });
+  const [c, ctx] = canvas2d(w, h);
+  const redraw = () => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(tex.image, 0, 0, w, h);
+    ctx.fillStyle = ink; ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, w / 2, h / 2 + 4);
+    out.needsUpdate = true;
+  };
+  const out = finish(c, [1, 1]);
+  out.wrapS = out.wrapT = THREE.ClampToEdgeWrapping;
+  out.redraw = redraw;
+  redraw();
+  return out;
+}

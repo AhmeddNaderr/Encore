@@ -26,7 +26,7 @@ export class ChaseCamera {
     this.yaw = yaw; this.yawV = 0;
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3();
     this.look = target.clone(); this.lookV = new THREE.Vector3();
-    this.offset = { yaw: 0, distance: 0, height: 0, pitchLook: 0 };
+    this.offset = { yaw: 0, distance: 0, height: 0, pitchLook: 0, lookAhead: 0 };
     this._desired(target, yaw, this.pos);
     this.look.copy(target);
   }
@@ -40,25 +40,36 @@ export class ChaseCamera {
 
   /** target: character position; heading: yaw the character faces (radians, 0 = +z). */
   step(dt, target, heading, offset = {}) {
-    Object.assign(this.offset, { yaw: 0, distance: 0, height: 0, pitchLook: 0 }, offset);
+    Object.assign(this.offset, { yaw: 0, distance: 0, height: 0, pitchLook: 0, lookAhead: 0 }, offset);
+    const k = offset.stiffness ?? this.stiffness; // trailer moves can tighten the follow (e.g. a close-up intro)
     // Shortest-path yaw follow.
     let dy = heading - this.yaw;
     while (dy > Math.PI) dy -= Math.PI * 2;
     while (dy < -Math.PI) dy += Math.PI * 2;
     [this.yaw, this.yawV] = damp(this.yaw, this.yaw + dy, this.yawV, this.yawStiffness, dt);
     const desired = this._desired(target, this.yaw, new THREE.Vector3());
-    for (const k of ['x', 'y', 'z']) {
-      [this.pos[k], this.vel[k]] = damp(this.pos[k], desired[k], this.vel[k], this.stiffness, dt);
+    for (const ax of ['x', 'y', 'z']) {
+      [this.pos[ax], this.vel[ax]] = damp(this.pos[ax], desired[ax], this.vel[ax], k, dt);
     }
     const a = this.yaw + this.offset.yaw;
+    const la = this.base.lookAhead + this.offset.lookAhead;
     const lookT = new THREE.Vector3(
-      target.x + Math.sin(a) * this.base.lookAhead,
+      target.x + Math.sin(a) * la,
       target.y + this.base.lookHeight + this.offset.pitchLook,
-      target.z + Math.cos(a) * this.base.lookAhead,
+      target.z + Math.cos(a) * la,
     );
-    for (const k of ['x', 'y', 'z']) {
-      [this.look[k], this.lookV[k]] = damp(this.look[k], lookT[k], this.lookV[k], this.stiffness * 1.4, dt);
+    for (const ax of ['x', 'y', 'z']) {
+      [this.look[ax], this.lookV[ax]] = damp(this.look[ax], lookT[ax], this.lookV[ax], k * 1.4, dt);
     }
+  }
+
+  /** Jump straight to the framing for this target/offset (first frame, hard cuts). */
+  snap(target, heading, offset = {}) {
+    this.reset(target, heading);
+    Object.assign(this.offset, offset);
+    this._desired(target, heading, this.pos);
+    const a = heading + this.offset.yaw, la = this.base.lookAhead + (this.offset.lookAhead || 0);
+    this.look.set(target.x + Math.sin(a) * la, target.y + this.base.lookHeight + (this.offset.pitchLook || 0), target.z + Math.cos(a) * la);
   }
 
   apply() {
