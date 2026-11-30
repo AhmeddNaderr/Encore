@@ -1,6 +1,57 @@
 # Sunstone Mesas: calibration quality report
 
-## Update 2026-11-30: Blender hero, reference framing, gait-solved run
+## Update 2026-11-30 (evening): new hero, Ollo the fennec courier
+
+The owner judged the human heroes "very bad 3d models" and pointed at the reference. Its hero is a simple, iconic,
+polished mascot: one seamless form, one dominant colour, readable at gameplay size. The hero was rebuilt that way as an
+original design, a fennec fox courier, SDF-sculpted in Blender as **one seamless body**. Details are in
+`blender/ollo_fox_brief.md`: technique, compare loop and QA. No voice anywhere: music and SFX only (owner's rule).
+
+**Technical gate** (`tools/verify.sh`): ALL CHECKS PASSED.
+- H.264 High, 1920×1080, 60/1 CFR, yuv420p, BT.709, faststart, AAC 48 kHz.
+- −14.6 LUFS, −1.3 dBTP.
+- 25.3 MB, 23.8 Mbps.
+- 95% unique frames (reference: 91%).
+- 58 gameplay events, each with a sound effect. The fox takes more, quicker steps than the human did.
+
+**Reference match** (`tools/refmatch.py --ref <reference>`): **8 of 8 bands pass**.
+
+| Metric | This cut | Target |
+|---|---|---|
+| Motion | 7.21 | 3.45–9.2 (ref 5.75) |
+| Static seconds | 12.5% | ≤ 12.6% |
+| Motion in second 0 | 13.8 | > 1.0 |
+| Loudness / true peak | −14.6 LUFS / −1.3 dBTP | −15.5…−13.5 / ≤ −1.0 |
+| Spectral centroid | 1858 Hz | 1190–1982 |
+| Onsets per second | 2.24 | 1.94–3.60 |
+| Dip before the loudest moment | 11.6 dB | ≥ 6 dB |
+
+**Hero QA:**
+- 36,646 tris, validation PASS.
+- EL4CTEO `loop_check`: 0 pops, 0 hitches.
+- `rig_check`: no errors.
+- `qa_check`: only "no UV map" (fur colour is per-vertex) and a near-coplanar mouth decal (alpha-clipped, polygon-offset, invisible).
+
+**Side-by-side** (`tools/compare.sh`, reviewed): the hero reads in every wide shot (bridge, arch, end card), the opening is a
+real character close-up, and framing and hero scale now sit in the reference's family.
+
+The gaps that remain:
+- one world against seven;
+- the reference's richer material variety;
+- the far eye foreshortens in strong side views;
+- audio and full-speed motion are not yet reviewed by a person.
+
+Scores changed from the previous render:
+- **3, hero readability and detail: 9.** A seamless sculpted mascot with an iconic silhouette, an expressive face and 8+8 states, reviewed in engine.
+- **5, motion: 8 (provisional).** Gait-solved run, procedural ears, tail and scarf.
+- **9, audio: 8 (provisional).**
+- **12, technical: 10.**
+
+---
+
+## Earlier render (2026-11-30, morning): human hero, reference framing (superseded)
+
+### (morning) Blender human hero, reference framing, gait-solved run
 
 The owner said "stop with the big heads and try to make it like the original video", so this render
 replaces the earlier chibi hero and camera. The previous detail-pass notes below are kept for history; the
