@@ -30,7 +30,12 @@ Read `standards/VIDEO-AND-ART-STANDARD.md` before starting. It holds the measure
    Open on a close shot of the hero's face. See standard §2.2b and `starter-kit/demo/hero.js` / `props.js`.
 8. **Art** (key art, thumbnails, posters, character sheets) is rendered from the same engine and presets at 2× SS. Never a different style.
 9. **Originality:** match the reference's quality and aesthetic family; never copy its game (hero concept, levels, names, copy). Translate the client's IP faithfully and prove it with a side-by-side against their original art.
-10. **Quality gate before delivery:** run verify.sh, make contact sheets, build reference side-by-sides (`starter-kit/tools/compare.sh`), score the 12 criteria in the standard (pass = all ≥ 8, technical = 10), and state anything unverified plainly.
+10. **Quality gate before delivery:**
+    - run verify.sh;
+    - run `starter-kit/tools/refmatch.py` (measured match to the reference: motion, static seconds, loudness, true peak, brightness, onsets, silence before the payoff). Every band must pass;
+    - make contact sheets and build reference side-by-sides (`starter-kit/tools/compare.sh`);
+    - score the 12 criteria in the standard (pass = all ≥ 8, technical = 10);
+    - state anything unverified plainly.
 
 ## Blender skills (installed in `.claude/skills/`)
 
@@ -48,6 +53,18 @@ The **blender-skills** pack (94 skills, MIT, vendored from arjun988/blender-skil
 - **Use Blender** for hero characters, hero props, pickups and modular structures, plus key art and character sheets that need Cycles or EEVEE quality. **Keep in three.js code** procedural scatter, terrain, water, sky, particles and anything animated per frame.
 - Ignore the pack's `.mcp.json` setup steps (Windows GUI bridge). They don't apply in cloud sessions.
 
+## Video and animation skill packs (installed in `.claude/skills/`)
+
+Six more packs are installed. Provenance, licences and routing: `.claude/skills/VIDEO-SKILLS-SOURCES.md`; measured evaluation: `standards/SKILL-PACKS-EVALUATION.md`. In short:
+
+- **Measure** every cut against the reference with `starter-kit/tools/refmatch.py`, built on animate's shot log (`animate/tools/measure/shotlog.py`).
+- **Music and SFX** come from the `anidoodle` engine: a composed score with a plan (build, silence, payoff, resolve) that passes `music.mjs check`, and SFX from its kit driven by `events.json`. Run the engine from a scratch copy (`npm ci --omit=optional`), never inside the skill folder.
+- **Animation mechanics** follow `line-art-animation` motion rules ported to the 3D rig: planted feet with the stride from Blender, solved hip height, min-jerk swing, springs for cloth and props, idle life.
+- **Blender gates:** every asset also passes the EL4CTEO scripts (`blender-asset-qa` `qa_check`, `blender-character-rigging` `rig_check` and `stress_poses`, `blender-animation` `loop_check`). Import them as modules under `starter-kit/blender/run.sh`.
+- **Edit grammar:** `animate/craft.md` and `anidoodle/references/storytelling.md`. One device, something new every 2–4 s, silence before the payoff and loudest on it, the end returns to the start changed.
+- **Remotion** (`remotion-motion-graphics`) is only for social cut-downs, captions and 9:16 re-layouts over captured gameplay. The main cut's HUD and end card stay in-game. No grain, vignette or Ken Burns.
+- **Manim** is only for "how to play" or devlog explainers, never inside a gameplay trailer.
+
 ## Starter kit quick reference
 
 ```bash
@@ -57,6 +74,7 @@ node capture/capture.mjs --page demo/index.html --out out/clip-video.mp4 --ss 2 
 python3 -I audio/score.py out/clip-video.events.json out/clip-audio.wav              # music + synced SFX, mastered
 ffmpeg -i out/clip-video.mp4 -i out/clip-audio.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest out/clip.mp4
 tools/verify.sh out/clip.mp4                               # technical gate
+python3 tools/refmatch.py out/clip.mp4                     # measured match to the reference (exit 1 on a failed band)
 ```
 
 - `starter-kit/engine/`: renderer and deterministic clock (`core.js`), cel materials, rim light, seam fix (`toon.js`), ink outline pass (`ink.js`), post stack (`post.js`), water, sky, particles, HUD, chase camera.

@@ -5,7 +5,11 @@
 - Poncho weave (wraps around the cape; bands near the hem), bedroll stripes
 
 Cells are laid out so three.js can flip expressions by texture offset (repeat 1/4, 1/2).
-The eye cell spans the face decal region x in [-0.25, 0.25] m, z in [1.10, 1.36] m (aspect ~1.92:1).
+Face style: simple game-hero face (owner feedback: no big chibi heads, match the reference's readability).
+Dark bean eyes with a warm lower iris and two highlights, short thick brows, no blush, no lashes.
+The eye cell spans the face decal region x in [-0.8R, 0.8R], z in [-0.42R, +0.36R] around the head
+centre (R = head radius, aspect 2.05:1); the mouth cell spans x in [-0.3R, 0.3R], z in [-0.74R, -0.44R].
+Keep these in sync with EYE_X/EYE_Z/MOUTH_X/MOUTH_Z in ollo.py.
 """
 import math
 import os
@@ -25,8 +29,15 @@ MOUTH = (110, 36, 52, 255)
 TONGUE = (255, 132, 150, 255)
 TEETH = (255, 252, 246, 255)
 
-EYE_CELL = (512, 266)
-MOUTH_CELL = (320, 180)
+EYE_CELL = (512, 250)
+MOUTH_CELL = (320, 160)
+EYE_INK = (30, 18, 30, 255)
+EYE_WARM = (128, 60, 26, 255)
+# Eye layout inside the cell, in cell fractions (u left->right in image space, y from the top).
+EYE_U = (0.2875, 0.7125)   # x = -/+0.34 R
+EYE_Y = 0.487              # z = -0.02 R
+EYE_W, EYE_H = 0.10, 0.346  # 0.16 R x 0.27 R
+BROW_Y, BROW_W = 0.215, 0.125
 
 
 def _canvas(w, h):
@@ -136,6 +147,58 @@ def _draw_eye(img, cx, cy, ew, eh, mirror, mode):
         _thick_polyline(d, [base, (base[0] + mirror * rx2 * 0.18, base[1] - ry2 * 0.2)], lash * 0.45, INK)
 
 
+def _draw_bean_eye(img, cx, cy, ew, eh, mirror, mode):
+    """Simple game-hero eye: dark vertical bean, warm lower iris, two highlights. mirror=+1 character's left."""
+    d = ImageDraw.Draw(img)
+    rx, ry = ew / 2, eh / 2
+    line = ew * 0.17
+    if mode == "closed":
+        _thick_polyline(d, _arc_points(cx, cy - ry * 0.2, rx * 1.15, ry * 0.32, math.pi * 0.12, math.pi * 0.88), line, EYE_INK)
+        return
+    if mode == "happy":
+        _thick_polyline(d, _arc_points(cx, cy + ry * 0.22, rx * 1.2, ry * 0.5, math.pi * 1.1, math.pi * 1.9), line * 1.1, EYE_INK)
+        return
+    sx, sy, ox = 1.0, 1.0, 0.0
+    if mode == "surprised":
+        sx, sy = 1.22, 1.06
+    elif mode == "look":
+        sx, ox = 0.9, -0.22 * rx
+    rx2, ry2, cx2 = rx * sx, ry * sy, cx + ox
+    eye = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ed = ImageDraw.Draw(eye)
+    _ellipse(ed, cx2, cy, rx2, ry2, fill=EYE_INK)
+    warm = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    _ellipse(ImageDraw.Draw(warm), cx2, cy + ry2 * 0.5, rx2 * 0.72, ry2 * 0.42, fill=EYE_WARM)
+    eye.alpha_composite(warm.filter(ImageFilter.GaussianBlur(rx2 * 0.18)))
+    ed = ImageDraw.Draw(eye)
+    hl = 0.7 if mode == "surprised" else 1.0
+    if mode == "sparkle":
+        _star(ed, cx2 + rx2 * 0.12, cy - ry2 * 0.4, rx2 * 0.78)
+        _ellipse(ed, cx2 - rx2 * 0.36, cy + ry2 * 0.42, rx2 * 0.2, rx2 * 0.2, fill=WHITE)
+        _ellipse(ed, cx2 + rx2 * 0.4, cy + ry2 * 0.12, rx2 * 0.12, rx2 * 0.12, fill=WHITE)
+    else:
+        _ellipse(ed, cx2 + rx2 * 0.2, cy - ry2 * 0.44, rx2 * 0.46 * hl, ry2 * 0.27 * hl, fill=WHITE)
+        _ellipse(ed, cx2 - rx2 * 0.32, cy + ry2 * 0.44, rx2 * 0.18 * hl, ry2 * 0.11 * hl, fill=WHITE)
+    shape = Image.new("L", img.size, 0)
+    sd = ImageDraw.Draw(shape)
+    _ellipse(sd, cx2, cy, rx2, ry2, fill=255)
+    lid = None
+    if mode == "half":
+        lid = [(cx2 - rx2 * 1.3, cy - ry2 * 0.08), (cx2 + rx2 * 1.3, cy - ry2 * 0.08)]
+    elif mode == "determined":  # inner corner lower: brows-down focus
+        inner, outer = cx2 - mirror * rx2 * 1.3, cx2 + mirror * rx2 * 1.3
+        lid = [(inner, cy - ry2 * 0.12), (outer, cy - ry2 * 0.62)]
+    if lid:
+        sd.polygon([lid[0], lid[1], (lid[1][0], 0), (lid[0][0], 0)], fill=0)
+    img.paste(eye, (0, 0), shape)
+    if lid:
+        d = ImageDraw.Draw(img)
+        # lid line spans the eye's width at the cut
+        a, b = lid
+        _thick_polyline(d, [(a[0] + (b[0] - a[0]) * 0.12, a[1] + (b[1] - a[1]) * 0.12),
+                            (a[0] + (b[0] - a[0]) * 0.88, a[1] + (b[1] - a[1]) * 0.88)], line * 0.9, EYE_INK)
+
+
 def _star(d, cx, cy, r):
     pts = []
     for i in range(8):
@@ -147,14 +210,14 @@ def _star(d, cx, cy, r):
 
 def _draw_brow(img, cx, cy, w, mirror, mode):
     d = ImageDraw.Draw(img)
-    th = w * 0.16
+    th = w * 0.22
     if mode == "surprised":
         cy -= w * 0.28
         pts = _arc_points(cx, cy + w * 0.25, w * 0.5, w * 0.32, math.pi * 1.15, math.pi * 1.85)
     elif mode == "determined":
-        inner = (cx - mirror * w * 0.48, cy + w * 0.12)
-        outer = (cx + mirror * w * 0.48, cy - w * 0.14)
-        pts = [inner, ((inner[0] + outer[0]) / 2, (inner[1] + outer[1]) / 2 - w * 0.04), outer]
+        inner = (cx - mirror * w * 0.48, cy + w * 0.14)
+        outer = (cx + mirror * w * 0.48, cy - w * 0.12)
+        pts = [(inner[0] + (outer[0] - inner[0]) * k / 15, inner[1] + (outer[1] - inner[1]) * k / 15) for k in range(16)]
     elif mode == "happy":
         pts = _arc_points(cx, cy + w * 0.2, w * 0.48, w * 0.28, math.pi * 1.12, math.pi * 1.88)
     else:
@@ -191,12 +254,12 @@ def eye_atlas(path):
     for i, mode in enumerate(EYE_MODES):
         cell = _canvas(cw, ch)
         W, H = cw * SS, ch * SS
-        for mirror, u in ((-1, 0.30), (1, 0.70)):
+        for u in EYE_U:
             # u is image-space left->right; image left = character's right (viewed from the front)
-            _draw_blush(cell, W * (0.13 if mirror < 0 else 0.87), H * (1 - 0.17), W * 0.13)
-            _draw_eye(cell, W * u, H * (1 - 0.42), W * 0.182, H * 0.52, mirror if u > 0.5 else -1, mode)
+            mirror = 1 if u > 0.5 else -1
+            _draw_bean_eye(cell, W * u, H * EYE_Y, W * EYE_W, H * EYE_H, mirror, mode)
             brow_mode = {"happy": "happy", "surprised": "surprised", "determined": "determined", "sparkle": "happy"}.get(mode, "normal")
-            _draw_brow(cell, W * u, H * (1 - 0.84), W * 0.15, 1 if u > 0.5 else -1, brow_mode)
+            _draw_brow(cell, W * u, H * BROW_Y, W * BROW_W, mirror, brow_mode)
         atlas.paste(_down(cell, cw, ch), ((i % 4) * cw, (i // 4) * ch))
     atlas.save(path)
     return path

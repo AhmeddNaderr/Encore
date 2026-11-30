@@ -190,6 +190,17 @@ Cut on action, not mid-move. Hard cuts between worlds are fine (the reference us
 Before delivering, do all of the following:
 
 1. Run `starter-kit/tools/verify.sh` on every MP4. All technical checks must pass.
+1b. Run `python3 starter-kit/tools/refmatch.py <cut.mp4>` (or `--ref <reference.mp4>` when the reference is downloaded).
+    It measures the cut the same way as the reference. Every band must pass:
+    - motion 0.6–1.6× the reference;
+    - static seconds ≤ reference + 10 points;
+    - gameplay motion in second 0;
+    - −15.5…−13.5 LUFS and ≤ −1 dBTP after encode;
+    - spectral centroid within ±25% of the reference;
+    - onsets per second within ±30% of the reference;
+    - a dip of ≥ 6 dB in the 3 s before the loudest moment.
+    The reference baseline: motion 5.75, 2.6% static, −15.1 LUFS, 1586 Hz, 2.77 onsets/s, a 14.9 dB dip before the 29.3 s hit.
+    See `standards/SKILL-PACKS-EVALUATION.md`.
 2. Make 1 fps contact sheets of the cut, and build side-by-side frames against the reference with `starter-kit/tools/compare.sh`. Open them and look.
 3. Score each line 1–10 with evidence (frame numbers, files). **Pass = every line ≥ 8 and technical = 10.** If something can't be verified (for example, perceptual review of full-speed motion), say so; don't round up.
 

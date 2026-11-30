@@ -32,12 +32,12 @@ os.makedirs(OUT, exist_ok=True)
 
 BRIEF = """## Production Brief: SK_Ollo (hero character)
 **Type:** character (player hero)   **Target:** three.js kit (glTF skinned mesh + clips), UE-ready naming
-**Style:** chibi / anime cel (2.9 heads), texture eyes + mouth atlases, ink + 3-band toon in engine
+**Style:** stylized game hero (~5.5 heads, owner: "no big heads, like the reference"), simple bean eyes + mouth atlases, ink + 3-band toon
 **Poly Budget:** 15-40k tris (hero for the kit's chase camera)   **Texture Budget:** 2k eyes, 1k mouth, 1k poncho
 **Export:** GLB, +Y up, skins, 5 animation clips   **Pivot:** between the feet, floor   **Animation:** rigged
 ### Active Skills
 1. blender-director: brief, gate      2. character-artist: blockout, clothing as separate meshes, face
-3. chibi-style + anime-style + stylized-style: proportions, flat tonal regions, round = friendly
+3. stylized-style + cartoon-style: readable silhouette at chase-camera distance, simple face, round = friendly
 4. materials: MAT_Ollo_* palette      5. rigging: UE-style names, auto weights (body) + manual (cloth)
 6. animation: AN_Ollo_Idle/Run/Jump/Fall/Cheer   7. asset-optimization -> export-pipeline -> qa-review
 """
@@ -176,19 +176,24 @@ M["mouth"] = tex_material("MAT_Ollo_Mouth", tex["mouth"], C["skin"], roughness=0
 # ----------------------------------------------------------------------------------------------
 # Head: sculpted sphere (cheeks, chin, cranium), smooth
 # ----------------------------------------------------------------------------------------------
-HEAD = Vector((0.0, 0.0, 1.245))
+# Proportions: ~5.5 heads (the owner rejected the big chibi head). K rescales head details authored at R = 0.29.
+HEAD_R = 0.152
+HEAD = Vector((0.0, 0.0, 1.462))
+K = HEAD_R / 0.29
+
+
 def shape_head(obj):
     for v in obj.data.vertices:
         p = v.co.copy()
         d = p.normalized()
-        p.z *= 0.93
+        p.z *= 1.04
         cheek = smooth((0.15 - d.z) / 0.5) * smooth((-d.y - 0.05) / 0.6)
         p.x *= 1 + 0.075 * cheek
         p.y *= 1 + 0.03 * cheek
         chin = clamp((-d.z - 0.52) / 0.48)
         p.x *= 1 - 0.3 * chin ** 1.2
         p.y *= 1 - 0.2 * chin
-        p.z -= 0.025 * chin
+        p.z -= 0.09 * HEAD_R * chin
         back = smooth((d.y - 0.15) / 0.6) * smooth((d.z + 0.35) / 0.8)
         p.y *= 1 + 0.075 * back
         front = clamp((-d.y - 0.78) / 0.22)
@@ -196,7 +201,7 @@ def shape_head(obj):
         v.co = p
 
 
-head = add_prim("primitive_uv_sphere_add", "SM_Ollo_Head", geo, M["skin"], segments=36, ring_count=20, radius=0.29, location=HEAD)
+head = add_prim("primitive_uv_sphere_add", "SM_Ollo_Head", geo, M["skin"], segments=32, ring_count=18, radius=HEAD_R, location=HEAD)
 shape_head(head)
 subsurf(head, 1)
 apply_mods(head)
@@ -211,7 +216,7 @@ def head_point(az, el, lift=0.0):
     """Point on the head surface. az: 0 = front (-Y), +pi/2 = character's left (+X). el: elevation (rad)."""
     d = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
     hit = head_bvh.ray_cast(HEAD + d * 0.6, -d)
-    p = hit[0] if hit[0] is not None else HEAD + d * 0.29
+    p = hit[0] if hit[0] is not None else HEAD + d * HEAD_R
     return p + d * lift
 
 
@@ -222,11 +227,12 @@ def face_decal(name, xr, zr, mat, cols=4, rows=2):
     keep = []
     for f in bm.faces:
         c = f.calc_center_median()
-        if c.y < -0.06 and xr[0] - 0.02 < c.x < xr[1] + 0.02 and zr[0] - 0.02 < c.z - 0 < zr[1] + 0.02:
+        m = 0.02 * K
+        if c.y < -0.2 * HEAD_R and xr[0] - m < c.x < xr[1] + m and zr[0] - m < c.z < zr[1] + m:
             keep.append(f)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in keep], context="FACES")
     for v in bm.verts:
-        v.co += v.normal * 0.0035
+        v.co += v.normal * 0.0025
     for layer in list(bm.loops.layers.uv):  # drop the head sphere's UVs: the exporter would use them
         bm.loops.layers.uv.remove(layer)
     uv = bm.loops.layers.uv.new("UVMap")
@@ -245,16 +251,18 @@ def face_decal(name, xr, zr, mat, cols=4, rows=2):
     return ob
 
 
-eyes = face_decal("SM_Ollo_Eyes", (-0.25, 0.25), (1.10, 1.36), M["eyes"])
-mouth = face_decal("SM_Ollo_Mouth", (-0.08, 0.08), (1.03, 1.12), M["mouth"])
+EYE_X, EYE_Z = (-0.8 * HEAD_R, 0.8 * HEAD_R), (HEAD.z - 0.42 * HEAD_R, HEAD.z + 0.36 * HEAD_R)   # must match ollo_textures cells
+MOUTH_X, MOUTH_Z = (-0.3 * HEAD_R, 0.3 * HEAD_R), (HEAD.z - 0.74 * HEAD_R, HEAD.z - 0.44 * HEAD_R)
+eyes = face_decal("SM_Ollo_Eyes", EYE_X, EYE_Z, M["eyes"])
+mouth = face_decal("SM_Ollo_Mouth", MOUTH_X, MOUTH_Z, M["mouth"])
 
-nose = add_prim("primitive_uv_sphere_add", "SM_Ollo_Nose", geo, M["skin"], segments=16, ring_count=10, radius=0.016,
-                location=head_point(0, -0.24, -0.006))
+nose = add_prim("primitive_uv_sphere_add", "SM_Ollo_Nose", geo, M["skin"], segments=16, ring_count=10, radius=0.012,
+                location=head_point(0, -0.3, -0.004))
 nose.scale = (1.25, 0.85, 0.85)
 ears = []
 for s in (-1, 1):
     ear = add_prim("primitive_uv_sphere_add", f"SM_Ollo_Ear_{'L' if s > 0 else 'R'}", geo, M["skin"], segments=16, ring_count=10,
-                   radius=0.05, location=head_point(s * math.pi / 2 * 1.04, -0.06, -0.012))
+                   radius=0.05 * K, location=head_point(s * math.pi / 2 * 1.04, -0.06, -0.012 * K))
     ear.scale = (0.42, 0.75, 1.0)
     ear.rotation_euler = (0, s * 0.15, s * 0.2)
     ears.append(ear)
@@ -262,7 +270,7 @@ for s in (-1, 1):
 # ----------------------------------------------------------------------------------------------
 # Hair: cap with an azimuth-dependent hairline + tapered locks (bangs, side, back, crown) + ahoge
 # ----------------------------------------------------------------------------------------------
-capsrc = add_prim("primitive_uv_sphere_add", "CapSrc", geo, M["hair"], segments=40, ring_count=22, radius=0.29, location=HEAD)
+capsrc = add_prim("primitive_uv_sphere_add", "CapSrc", geo, M["hair"], segments=40, ring_count=22, radius=HEAD_R, location=HEAD)
 shape_head(capsrc)
 active(capsrc)
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -287,7 +295,7 @@ cap.data.materials.append(M["hair"])
 for p in cap.data.polygons:
     p.use_smooth = True
 sol = cap.modifiers.new("Solidify", "SOLIDIFY")
-sol.thickness, sol.offset = 0.022, 1.0
+sol.thickness, sol.offset = 0.022 * K, 1.0
 apply_mods(cap)
 
 
@@ -310,7 +318,8 @@ def catmull(pts, n):
 
 def lock(name, path, widths, lifts, rows=8, thick=0.014):
     """Flat hair clump following the skull: path = [(az, el), ...] control points, widths/lifts per control point."""
-    ctrl = [(az, el, w, lf) for (az, el), w, lf in zip(path, widths, lifts)]
+    ctrl = [(az, el, w * K, lf * K) for (az, el), w, lf in zip(path, widths, lifts)]
+    thick *= K
     samples = catmull([tuple(c) for c in ctrl], rows)
     bm_ = bmesh.new()
     cols = []
@@ -320,8 +329,9 @@ def lock(name, path, widths, lifts, rows=8, thick=0.014):
         n = (p - HEAD).normalized()
         t = (pts[min(rows, k + 1)] - pts[max(0, k - 1)]).normalized()
         side = n.cross(t).normalized()
-        w = max(0.002, w)
-        cols.append((bm_.verts.new(p - side * w / 2 - n * 0.006), bm_.verts.new(p + n * 0.006), bm_.verts.new(p + side * w / 2 - n * 0.006)))
+        w = max(0.002 * K, w)
+        rd = 0.006 * K
+        cols.append((bm_.verts.new(p - side * w / 2 - n * rd), bm_.verts.new(p + n * rd), bm_.verts.new(p + side * w / 2 - n * rd)))
     for k in range(rows):
         a, b = cols[k], cols[k + 1]
         bm_.faces.new((a[0], a[1], b[1], b[0]))
@@ -359,38 +369,42 @@ for k, az in enumerate([-2.4, 2.4, math.pi]):
     lock(f"Lock_Crown_{k}", [(az, 1.05), (az * 1.02, 0.8), (az * 1.04, 0.6)], [0.13, 0.1, 0.004], [0.02, 0.04, 0.065])
 hair = join([cap] + locks, "SM_Ollo_Hair")
 
-top = head_point(0.15, 1.42, 0.02)
-ahoge = tapered_tube("SM_Ollo_Ahoge", [top, top + Vector((0.01, -0.02, 0.08)), top + Vector((-0.005, -0.075, 0.12)),
-                                       top + Vector((-0.03, -0.1, 0.085))], [0.02, 0.016, 0.01, 0.002], geo, M["hair"], res=3)
-clip_c = head_point(1.05, 0.62, 0.035)
-bpy.ops.mesh.primitive_cylinder_add(vertices=5, radius=0.036, depth=0.012, location=clip_c)
+top = head_point(0.0, 1.5, 0.0)  # crown point (bone reference only; no ahoge on the realistic-proportion hero)
+clip_c = head_point(1.05, 0.62, 0.035 * K)
+bpy.ops.mesh.primitive_cylinder_add(vertices=5, radius=0.036 * K, depth=0.012 * K, location=clip_c)
 clip = bpy.context.active_object
 E.name_obj(clip, "SM_Ollo_HairClip")
 E.link(clip, geo)
 clip.data.materials.append(M["gold"])
 clip.rotation_euler = (math.pi / 2 - 0.62, 0, 1.05 + math.pi)
-gem_c = add_prim("primitive_ico_sphere_add", "SM_Ollo_HairClipGem", geo, M["sunstone"], smooth_shade=False, subdivisions=1, radius=0.016,
-                 location=clip_c + (clip_c - HEAD).normalized() * 0.008)
+gem_c = add_prim("primitive_ico_sphere_add", "SM_Ollo_HairClipGem", geo, M["sunstone"], smooth_shade=False, subdivisions=1, radius=0.016 * K,
+                 location=clip_c + (clip_c - HEAD).normalized() * 0.008 * K)
 
 # ----------------------------------------------------------------------------------------------
 # Body: skin-modifier skeleton -> smooth quad mesh (torso, arms, legs)
 # ----------------------------------------------------------------------------------------------
 J = {  # joints (x, y, z) and skin radii (rx, ry)
-    "pelvis": ((0, 0, 0.52), (0.105, 0.085)), "spine": ((0, 0, 0.64), (0.105, 0.08)), "chest": ((0, 0, 0.78), (0.12, 0.09)),
-    "neck0": ((0, 0, 0.9), (0.055, 0.05)), "neck1": ((0, 0, 1.0), (0.05, 0.045)),
+    "pelvis": ((0, 0, 0.9), (0.122, 0.09)), "spine": ((0, 0, 1.02), (0.11, 0.08)), "chest": ((0, 0, 1.14), (0.13, 0.092)),
+    "neck0": ((0, 0, 1.26), (0.05, 0.046)), "neck1": ((0, 0, 1.37), (0.042, 0.04)),
 }
 for s, tag in ((1, "l"), (-1, "r")):
-    J[f"shoulder_{tag}"] = ((s * 0.15, 0, 0.86), (0.048, 0.048))
-    J[f"elbow_{tag}"] = ((s * 0.2, 0, 0.7), (0.04, 0.04))
-    J[f"wrist_{tag}"] = ((s * 0.235, 0, 0.565), (0.034, 0.034))
-    J[f"hip_{tag}"] = ((s * 0.085, 0, 0.47), (0.066, 0.066))
-    J[f"knee_{tag}"] = ((s * 0.09, 0, 0.28), (0.052, 0.052))
-    J[f"ankle_{tag}"] = ((s * 0.095, 0, 0.11), (0.044, 0.044))
+    J[f"shoulder_{tag}"] = ((s * 0.165, 0, 1.225), (0.055, 0.055))
+    J[f"bicep_{tag}"] = ((s * 0.19, 0, 1.1), (0.05, 0.05))
+    J[f"elbow_{tag}"] = ((s * 0.215, 0, 0.98), (0.042, 0.042))
+    J[f"forearm_{tag}"] = ((s * 0.23, -0.004, 0.88), (0.044, 0.044))
+    J[f"wrist_{tag}"] = ((s * 0.245, 0, 0.765), (0.034, 0.034))
+    J[f"hip_{tag}"] = ((s * 0.088, 0, 0.86), (0.075, 0.075))
+    J[f"thighm_{tag}"] = ((s * 0.092, 0, 0.68), (0.069, 0.069))
+    J[f"knee_{tag}"] = ((s * 0.095, 0, 0.48), (0.054, 0.054))
+    J[f"calfm_{tag}"] = ((s * 0.097, 0.012, 0.34), (0.059, 0.059))
+    J[f"ankle_{tag}"] = ((s * 0.1, 0, 0.13), (0.043, 0.043))
 names = list(J.keys())
 edges = [("pelvis", "spine"), ("spine", "chest"), ("chest", "neck0"), ("neck0", "neck1")]
 for tag in ("l", "r"):
-    edges += [("chest", f"shoulder_{tag}"), (f"shoulder_{tag}", f"elbow_{tag}"), (f"elbow_{tag}", f"wrist_{tag}"),
-              ("pelvis", f"hip_{tag}"), (f"hip_{tag}", f"knee_{tag}"), (f"knee_{tag}", f"ankle_{tag}")]
+    edges += [("chest", f"shoulder_{tag}"), (f"shoulder_{tag}", f"bicep_{tag}"), (f"bicep_{tag}", f"elbow_{tag}"),
+              (f"elbow_{tag}", f"forearm_{tag}"), (f"forearm_{tag}", f"wrist_{tag}"),
+              ("pelvis", f"hip_{tag}"), (f"hip_{tag}", f"thighm_{tag}"), (f"thighm_{tag}", f"knee_{tag}"),
+              (f"knee_{tag}", f"calfm_{tag}"), (f"calfm_{tag}", f"ankle_{tag}")]
 me = bpy.data.meshes.new("SM_Ollo_Body")
 me.from_pydata([J[n][0] for n in names], [(names.index(a), names.index(b)) for a, b in edges], [])
 body = new_obj("SM_Ollo_Body", me, geo)
@@ -406,23 +420,29 @@ for m in (M["tunic"], M["sleeve"], M["legging"]):
     body.data.materials.append(m)
 for p in body.data.polygons:
     c = p.center
-    if c.z < 0.5 and abs(c.x) > 0.02:
+    if c.z < 0.86 and abs(c.x) > 0.02:
         p.material_index = 2  # leggings
-    elif abs(c.x) > 0.13 and c.z > 0.5:
+    elif abs(c.x) > 0.145 and c.z > 0.86:
         p.material_index = 1  # sleeves
     else:
         p.material_index = 0  # tunic
 
 # Tunic skirt + belt
-skirt = add_prim("primitive_cone_add", "SM_Ollo_TunicSkirt", geo, M["tunic"], vertices=40, radius1=0.17, radius2=0.115, depth=0.16,
-                 location=(0, 0, 0.53), end_fill_type="NOTHING")
+SKIRT_TOP, SKIRT_BOT = 1.02, 0.7
+skirt = add_prim("primitive_cone_add", "SM_Ollo_TunicSkirt", geo, M["tunic"], vertices=48, radius1=0.205, radius2=0.128,
+                 depth=SKIRT_TOP - SKIRT_BOT, location=(0, 0, (SKIRT_TOP + SKIRT_BOT) / 2), end_fill_type="NOTHING")
+for v in skirt.data.vertices:  # gentle A-line flare + a slightly longer back hem
+    if v.co.z < 0:
+        v.co.y *= 0.86
+        if v.co.y > 0:
+            v.co.z -= 0.02 * (v.co.y / 0.18)
 sol = skirt.modifiers.new("Solidify", "SOLIDIFY")
 sol.thickness = 0.01
 subsurf(skirt, 1)
-belt = add_prim("primitive_torus_add", "SM_Ollo_Belt", geo, M["leather"], major_radius=0.118, minor_radius=0.016,
-                major_segments=48, minor_segments=8, location=(0, 0, 0.6))
+belt = add_prim("primitive_torus_add", "SM_Ollo_Belt", geo, M["leather"], major_radius=0.122, minor_radius=0.016,
+                major_segments=48, minor_segments=8, location=(0, 0, 0.99))
 belt.scale = (1.0, 0.84, 1.6)
-buckle = add_prim("primitive_cube_add", "SM_Ollo_BeltBuckle", geo, M["gold"], smooth_shade=False, size=1.0, location=(0, -0.104, 0.6))
+buckle = add_prim("primitive_cube_add", "SM_Ollo_BeltBuckle", geo, M["gold"], smooth_shade=False, size=1.0, location=(0, -0.108, 0.99))
 buckle.scale = (0.05, 0.012, 0.042)
 
 # Hands (mittens with thumbs) and cuffs
@@ -432,16 +452,16 @@ for s, tag in ((1, "l"), (-1, "r")):
     e = Vector(J[f"elbow_{tag}"][0])
     axis = (w - e).normalized()
     c = w + axis * 0.05
-    palm = add_prim("primitive_uv_sphere_add", f"Palm_{tag}", geo, M["skin"], segments=20, ring_count=12, radius=0.044, location=c)
+    palm = add_prim("primitive_uv_sphere_add", f"Palm_{tag}", geo, M["skin"], segments=20, ring_count=12, radius=0.043, location=c)
     palm.scale = (0.82, 0.68, 1.12)
-    thumb = add_prim("primitive_uv_sphere_add", f"Thumb_{tag}", geo, M["skin"], segments=12, ring_count=8, radius=0.019,
-                     location=c + Vector((-s * 0.026, -0.024, 0.012)))
+    thumb = add_prim("primitive_uv_sphere_add", f"Thumb_{tag}", geo, M["skin"], segments=12, ring_count=8, radius=0.02,
+                     location=c + Vector((-s * 0.028, -0.026, 0.012)))
     thumb.scale = (0.85, 0.85, 1.35)
     thumb.rotation_euler = (0.35, s * 0.25, 0)
     hand = join([palm, thumb], f"SM_Ollo_Hand_{tag.upper()}")
     hand.rotation_euler = (0, 0, 0)
     hands.append(hand)
-    cuff = add_prim("primitive_torus_add", f"SM_Ollo_Cuff_{tag.upper()}", geo, M["cream"], major_radius=0.037, minor_radius=0.013,
+    cuff = add_prim("primitive_torus_add", f"SM_Ollo_Cuff_{tag.upper()}", geo, M["cream"], major_radius=0.04, minor_radius=0.014,
                     major_segments=24, minor_segments=8, location=w + axis * 0.005)
     cuff.rotation_euler = axis.to_track_quat("Z", "Y").to_euler()
     cuffs.append(cuff)
@@ -450,8 +470,8 @@ for s, tag in ((1, "l"), (-1, "r")):
 boots = []
 for s, tag in ((1, "l"), (-1, "r")):
     ax, _, _ = J[f"ankle_{tag}"][0]
-    shell = add_prim("primitive_cube_add", f"Boot_{tag}", geo, M["boot"], size=1.0, location=(ax, -0.025, 0.06))
-    shell.scale = (0.112, 0.175, 0.11)
+    shell = add_prim("primitive_cube_add", f"Boot_{tag}", geo, M["boot"], size=1.0, location=(ax, -0.025, 0.068))
+    shell.scale = (0.115, 0.185, 0.128)
     bev = shell.modifiers.new("Bevel", "BEVEL")
     bev.width, bev.segments = 0.03, 3
     subsurf(shell, 1)
@@ -460,33 +480,33 @@ for s, tag in ((1, "l"), (-1, "r")):
         if v.co.y < -0.06:
             v.co.z += 0.18 * (-v.co.y - 0.06) * max(0.0, v.co.z - 0.0)
     sole = add_prim("primitive_cube_add", f"Sole_{tag}", geo, M["sole"], size=1.0, location=(ax, -0.025, 0.012))
-    sole.scale = (0.122, 0.186, 0.026)
+    sole.scale = (0.125, 0.196, 0.028)
     b2 = sole.modifiers.new("Bevel", "BEVEL")
     b2.width, b2.segments = 0.008, 2
     apply_mods(sole)
-    bcuff = add_prim("primitive_torus_add", f"BootCuff_{tag}", geo, M["cream"], major_radius=0.05, minor_radius=0.019,
-                     major_segments=28, minor_segments=8, location=(ax, -0.005, 0.118))
-    strap = add_prim("primitive_torus_add", f"BootStrap_{tag}", geo, M["leatherDark"], major_radius=0.06, minor_radius=0.008,
-                     major_segments=28, minor_segments=6, location=(ax, -0.03, 0.07))
+    bcuff = add_prim("primitive_torus_add", f"BootCuff_{tag}", geo, M["cream"], major_radius=0.054, minor_radius=0.02,
+                     major_segments=28, minor_segments=8, location=(ax, -0.008, 0.135))
+    strap = add_prim("primitive_torus_add", f"BootStrap_{tag}", geo, M["leatherDark"], major_radius=0.064, minor_radius=0.009,
+                     major_segments=28, minor_segments=6, location=(ax, -0.03, 0.08))
     strap.scale = (1.0, 1.35, 1.0)
     strap.rotation_euler = (0.35, 0, 0)
-    bbk = add_prim("primitive_cube_add", f"BootBuckle_{tag}", geo, M["gold"], smooth_shade=False, size=1.0, location=(ax + s * 0.058, -0.035, 0.072))
+    bbk = add_prim("primitive_cube_add", f"BootBuckle_{tag}", geo, M["gold"], smooth_shade=False, size=1.0, location=(ax + s * 0.062, -0.035, 0.082))
     bbk.scale = (0.008, 0.028, 0.022)
     boots.append(join([shell, sole, bcuff, strap, bbk], f"SM_Ollo_Boot_{tag.upper()}"))
 
 # ----------------------------------------------------------------------------------------------
 # Capelet poncho with woven bands, side slits for the arms, fringe; collar; hood down
 # ----------------------------------------------------------------------------------------------
-P_TOP, P_HEM = 0.94, 0.70
+P_TOP, P_HEM = 1.305, 1.045
 
 
 def poncho_r(t, th):
-    return 0.072 + 0.235 * (1 - (1 - t) ** 3) + 0.01 * math.sin(6 * th) * t ** 3
+    return 0.072 + 0.2 * (1 - (1 - t) ** 4) + 0.012 * math.sin(6 * th) * t ** 3
 
 
 def poncho_xyz(th, t, extra=0.0):
     r = poncho_r(t, th) + extra
-    sy = 0.77 + 0.07 * math.cos(th)
+    sy = 0.74 + 0.06 * math.cos(th)
     return Vector((r * math.sin(th), -r * math.cos(th) * sy, P_TOP - (P_TOP - P_HEM) * t - 0.012 * t * t))
 
 
@@ -550,25 +570,25 @@ sol.thickness = 0.014
 apply_mods(hood)
 hood.scale = (1.2, 0.62, 0.78)
 hood.rotation_euler = (0.45, 0, 0)
-hood.location = (0, 0.105, 0.93)
+hood.location = (0, 0.1, 1.29)
 hood_tip = add_prim("primitive_cone_add", "HoodTip", geo, M["poncho"], vertices=16, radius1=0.05, radius2=0.012, depth=0.14,
-                    location=(0, 0.2, 0.86))
+                    location=(0, 0.2, 1.22))
 hood_tip.rotation_euler = (-2.3, 0, 0)
-pom = add_prim("primitive_ico_sphere_add", "HoodPom", geo, M["scarfA"], subdivisions=2, radius=0.03, location=(0, 0.24, 0.8))
+pom = add_prim("primitive_ico_sphere_add", "HoodPom", geo, M["scarfA"], subdivisions=2, radius=0.03, location=(0, 0.24, 1.16))
 hood = join([hood, hood_tip, pom], "SM_Ollo_Hood")
 
 # ----------------------------------------------------------------------------------------------
 # Scarf: striped ring, knot, two ribbon tails over the capelet
 # ----------------------------------------------------------------------------------------------
-ring = add_prim("primitive_torus_add", "SM_Ollo_ScarfRing", geo, [M["scarfA"], M["scarfB"]], major_radius=0.084, minor_radius=0.034,
-                major_segments=48, minor_segments=10, location=(0, 0, 0.955))
+ring = add_prim("primitive_torus_add", "SM_Ollo_ScarfRing", geo, [M["scarfA"], M["scarfB"]], major_radius=0.074, minor_radius=0.03,
+                major_segments=48, minor_segments=10, location=(0, 0, 1.322))
 ring.scale = (1.0, 0.92, 0.82)
 ring.rotation_euler = (0.14, 0, 0)
 for p in ring.data.polygons:
     a = math.atan2(p.center.y, p.center.x)
     p.material_index = int((a + math.pi) / (2 * math.pi) * 10) % 2
-knot = add_prim("primitive_uv_sphere_add", "ScarfKnot", geo, M["scarfB"], segments=16, ring_count=10, radius=0.036,
-                location=(0.05, -0.098, 0.915))
+knot = add_prim("primitive_uv_sphere_add", "ScarfKnot", geo, M["scarfB"], segments=16, ring_count=10, radius=0.032,
+                location=(0.045, -0.088, 1.285))
 knot.scale = (1.1, 0.8, 0.9)
 
 
@@ -681,8 +701,8 @@ for s in (-1, 1):
 strap_obj = join(straps, "SM_Ollo_Straps")
 
 pend_c = poncho_xyz(0.0, 0.42, 0.016)
-cord = tapered_tube("SM_Ollo_PendantCord", [Vector((0.06, -0.075, 0.915)), pend_c + Vector((0.012, 0.0, 0.035)), pend_c + Vector((0, 0, 0.02)),
-                                            pend_c + Vector((-0.012, 0.0, 0.035)), Vector((-0.06, -0.075, 0.915))], [1] * 5, geo, M["leatherDark"], res=1, bevel=0.0035)
+cord = tapered_tube("SM_Ollo_PendantCord", [Vector((0.055, -0.068, 1.285)), pend_c + Vector((0.012, 0.0, 0.035)), pend_c + Vector((0, 0, 0.02)),
+                                            pend_c + Vector((-0.012, 0.0, 0.035)), Vector((-0.055, -0.068, 1.285))], [1] * 5, geo, M["leatherDark"], res=1, bevel=0.0035)
 pg = add_prim("primitive_ico_sphere_add", "SM_Ollo_Pendant", geo, M["sunstone"], smooth_shade=False, subdivisions=1, radius=0.026, location=pend_c)
 pg.scale = (0.8, 0.55, 1.15)
 pset = add_prim("primitive_torus_add", "SM_Ollo_PendantSetting", geo, M["gold"], major_radius=0.025, minor_radius=0.005, major_segments=20,
@@ -715,14 +735,13 @@ def bone(name, head_, tail_, parent=None, deform=True):
 
 
 bone("root", (0, 0, 0), (0, 0.15, 0), deform=False)
-bone("pelvis", (0, 0, 0.5), (0, 0, 0.62), "root")
-bone("spine_01", (0, 0, 0.62), (0, 0, 0.76), "pelvis")
-bone("spine_02", (0, 0, 0.76), (0, 0, 0.9), "spine_01")
-bone("neck_01", (0, 0, 0.9), (0, 0, 1.0), "spine_02")
-bone("head", (0, 0, 1.0), (0, 0, 1.46), "neck_01")
-bone("ahoge", tuple(top), tuple(top + Vector((0, -0.04, 0.1))), "head", deform=False)
+bone("pelvis", (0, 0, 0.86), (0, 0, 0.98), "root")
+bone("spine_01", (0, 0, 0.98), (0, 0, 1.1), "pelvis")
+bone("spine_02", (0, 0, 1.1), (0, 0, 1.25), "spine_01")
+bone("neck_01", (0, 0, 1.25), (0, 0, 1.36), "spine_02")
+bone("head", (0, 0, 1.36), (0, 0, 1.64), "neck_01")
 for s, tag in ((1, "l"), (-1, "r")):
-    bone(f"clavicle_{tag}", (s * 0.03, 0, 0.87), J[f"shoulder_{tag}"][0], "spine_02")
+    bone(f"clavicle_{tag}", (s * 0.03, 0, 1.23), J[f"shoulder_{tag}"][0], "spine_02")
     bone(f"upperarm_{tag}", J[f"shoulder_{tag}"][0], J[f"elbow_{tag}"][0], f"clavicle_{tag}")
     bone(f"lowerarm_{tag}", J[f"elbow_{tag}"][0], J[f"wrist_{tag}"][0], f"upperarm_{tag}")
     w = Vector(J[f"wrist_{tag}"][0])
@@ -731,8 +750,8 @@ for s, tag in ((1, "l"), (-1, "r")):
     bone(f"calf_{tag}", J[f"knee_{tag}"][0], J[f"ankle_{tag}"][0], f"thigh_{tag}")
     a = Vector(J[f"ankle_{tag}"][0])
     bone(f"foot_{tag}", tuple(a), tuple(a + Vector((0, -0.12, -0.07))), f"calf_{tag}")
-bone("poncho_f", (0, -0.16, 0.86), (0, -0.25, 0.7), "spine_02", deform=False)
-bone("poncho_b", (0, 0.14, 0.86), (0, 0.22, 0.7), "spine_02", deform=False)
+bone("poncho_f", (0, -0.16, 1.22), (0, -0.25, 1.04), "spine_02", deform=False)
+bone("poncho_b", (0, 0.14, 1.22), (0, 0.22, 1.04), "spine_02", deform=False)
 bone("pack", tuple(pack_c + Vector((0, -0.04, 0.12))), tuple(pack_c + Vector((0, -0.04, -0.06))), "spine_02", deform=False)
 bone("lantern", tuple(hook), tuple(hook - Vector((0, 0, 0.12))), "pack", deform=False)
 for tail_name, tob, th0, lean, lt in (("a", tail_a, 0.34, 0.12, 1.25), ("b", tail_b, 0.2, 0.05, 1.05)):
@@ -783,6 +802,16 @@ skin_manual(poncho, poncho_w)
 skin_manual(fringe, poncho_w)
 
 
+def skirt_w(p):
+    t = clamp((SKIRT_TOP - 0.06 - p.z) / (SKIRT_TOP - 0.06 - SKIRT_BOT)) ** 1.4
+    wl = 0.7 * t * clamp(0.5 + p.x / 0.17)
+    wr = 0.7 * t * clamp(0.5 - p.x / 0.17)
+    return {"pelvis": 1 - wl - wr, "thigh_l": wl, "thigh_r": wr}
+
+
+skin_manual(skirt, skirt_w)
+
+
 def tail_w(name):
     def fn(p):
         ys = [b for b in arm_data.bones if b.name.startswith(f"scarf_{name}_")]
@@ -806,10 +835,10 @@ skin_manual(tail_a, tail_w("a"))
 skin_manual(tail_b, tail_w("b"))
 
 # Rigid accessories: bone-parented (glTF children of the joint)
-RIGID = {"head": [head, eyes, mouth, nose, ears[0], ears[1], hair, clip, gem_c], "ahoge": [ahoge],
+RIGID = {"head": [head, eyes, mouth, nose, ears[0], ears[1], hair, clip, gem_c],
          "hand_l": [hands[0]], "hand_r": [hands[1]], "lowerarm_l": [cuffs[0]], "lowerarm_r": [cuffs[1]],
          "foot_l": [boots[0]], "foot_r": [boots[1]], "neck_01": [scarf, collar],
-         "spine_02": [hood, strap_obj, cord, pg, pset], "pelvis": [skirt, belt, buckle],
+         "spine_02": [hood, strap_obj, cord, pg, pset], "pelvis": [belt, buckle],
          "pack": [backpack], "lantern": [lantern, lamp_core]}
 bpy.context.view_layer.update()
 for bname, objs in RIGID.items():
@@ -935,8 +964,8 @@ def cheer(f):
     p = 2 * math.pi * (f - 1) / 30
     return {"pelvis": [("loc", (0, 0, 0.03 * max(0.0, math.sin(2 * p))))], "spine_01": [fwd("spine_01", -5)],
             "head": [fwd("head", -9), (Y, 6 * math.sin(p))],
-            "upperarm_l": [side_raise("upperarm_l", 112), fwd("upperarm_l", 30)], "lowerarm_l": [side_raise("lowerarm_l", 18 + 22 * math.sin(2 * p))],
-            "upperarm_r": [side_raise("upperarm_r", 112), fwd("upperarm_r", 30)], "lowerarm_r": [side_raise("lowerarm_r", 18 + 22 * math.sin(2 * p + 1.2))],
+            "upperarm_l": [side_raise("upperarm_l", 128), fwd("upperarm_l", 18)], "lowerarm_l": [side_raise("lowerarm_l", 18 + 22 * math.sin(2 * p))],
+            "upperarm_r": [side_raise("upperarm_r", 128), fwd("upperarm_r", 18)], "lowerarm_r": [side_raise("lowerarm_r", 18 + 22 * math.sin(2 * p + 1.2))],
             "thigh_l": [fwd("thigh_l", 6)], "thigh_r": [fwd("thigh_r", -4)]}
 
 
@@ -966,6 +995,10 @@ bpy.ops.export_scene.gltf(filepath=GLB, export_format="GLB", use_selection=True,
                           export_animations=True, export_animation_mode="ACTIONS", export_skins=True, export_def_bones=False,
                           export_anim_slide_to_zero=True, export_force_sampling=True, export_cameras=False, export_lights=False)
 print("exported", GLB, os.path.getsize(GLB), "bytes")
+# Working .blend for QA (EL4CTEO blender-asset-qa / rig_check / loop_check / stress_poses) and the UE FBX export.
+BLEND = os.path.join(OUT, "ollo.blend")
+bpy.ops.wm.save_as_mainfile(filepath=BLEND, copy=True)
+print("saved", BLEND)
 
 # ----------------------------------------------------------------------------------------------
 # QA (qa-review): Workbench turntable + pose sheet; EEVEE toon portrait
@@ -973,12 +1006,12 @@ print("exported", GLB, os.path.getsize(GLB), "bytes")
 for tr in arm.animation_data.nla_tracks:  # turntable in the idle pose, not a blend of every clip
     tr.mute = tr.name != "AN_Ollo_Idle"
 sc.frame_set(1)
-cam, tgt = E.look_camera("CAM_Ollo_Turntable", (0, -4.2, 1.0), (0, 0, 0.8), lens=50, col=cams)
+cam, tgt = E.look_camera("CAM_Ollo_Turntable", (0, -4.6, 1.1), (0, 0, 0.84), lens=50, col=cams)
 E.world_color("#EAE4FF", 1.0)
 views = []
 for k, deg in enumerate([0, 45, 90, 180]):
     a = math.radians(deg)
-    cam.location = (4.2 * math.sin(a), -4.2 * math.cos(a), 1.0)
+    cam.location = (4.6 * math.sin(a), -4.6 * math.cos(a), 1.1)
     views.append(E.render_still(os.path.join(OUT, f"ollo_turn_{k}.png"), "BLENDER_WORKBENCH", res=(520, 720)))
 ad = arm.animation_data
 cam.location = (2.9, -3.2, 1.05)
@@ -1001,8 +1034,8 @@ if "--no-eevee" not in sys.argv:
     E.light("LGT_Key_Sun", "SUN", 2.0, "#FFF4DE", rotation=(math.radians(52), 0, math.radians(-30)), col=lights)
     E.light("LGT_Rim_Back", "AREA", 120, "#D9D0FF", location=(-1.2, 1.8, 1.9), rotation=(math.radians(-50), 0, math.radians(-150)), size=1.5, col=lights)
     E.world_color("#B9AEF5", 0.9)
-    cam.location = (0.9, -2.6, 1.32)
-    tgt.location = (0, 0, 1.12)
+    cam.location = (0.8, -2.4, 1.55)
+    tgt.location = (0, 0, 1.38)
     cam.data.lens = 60
     E.render_still(os.path.join(OUT, "ollo_portrait.png"), "BLENDER_EEVEE", res=(1080, 1080), samples=16)
 print("done")
