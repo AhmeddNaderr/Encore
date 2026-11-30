@@ -1,0 +1,4 @@
+node_modules/
+out/
+blender/out/
+__pycache__/

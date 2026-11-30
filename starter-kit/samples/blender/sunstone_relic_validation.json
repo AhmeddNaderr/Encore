@@ -1,0 +1,174 @@
+{
+ "objects": [
+  {
+   "name": "SM_Pickup_Sunstone_Gem",
+   "tris": 94,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Bezel",
+   "tris": 1536,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Drop",
+   "tris": 288,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Ray_01",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Ray_02",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Ray_03",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Ray_04",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Ray_05",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Ray_06",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Ray_07",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Ray_08",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Ray_09",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Ray_10",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Ray_11",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Ray_12",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Claw_01",
+   "tris": 44,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_ClawTip_01",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Claw_02",
+   "tris": 44,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_ClawTip_02",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Claw_03",
+   "tris": 44,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_ClawTip_03",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_Claw_04",
+   "tris": 44,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Pickup_Sunstone_ClawTip_04",
+   "tris": 168,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  }
+ ],
+ "issues": [],
+ "tris": 4782,
+ "materials": [
+  "MAT_Gold_Polished",
+  "MAT_Sunstone_Amber",
+  "MAT_Sunstone_AmberDeep"
+ ],
+ "status": "PASS",
+ "budget_tris": 6000
+}
