@@ -15,6 +15,7 @@ import { LAYER_OVERLAY } from '../engine/ink.js';
 import { toon, flat, mesh, fixSeams, addSway } from '../engine/toon.js';
 import { Instancer } from '../engine/build.js';
 import { createHero } from './hero.js';
+import { createHeroGLB } from './hero-glb.js';
 import {
   buildCamp, buildSunShrine, buildArchGate, buildAdobe, buildWatchtower, buildSailboat, buildBuoys, buildWaterfall,
   buildBirds, buildButterflies, buildStoneArch, buildMountains, tuftGeometry, flowerGeometry, agaveGeometry, acaciaParts,
@@ -618,9 +619,10 @@ if (P.lamps) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Hero: "Ollo, the sunstone courier" (demo/hero.js): expressive face, woven poncho, scarf, rucksack.
+// Hero: "Ollo, the sunstone courier", modeled, rigged and animated in Blender (blender/assets/ollo.py ->
+// demo/assets/ollo.glb, driven by demo/hero-glb.js). ?legacyhero=1 brings back the primitive hero (demo/hero.js).
 // ---------------------------------------------------------------------------------------------
-const heroRig = createHero();
+const heroRig = params.has('legacyhero') ? createHero() : await createHeroGLB();
 const hero = heroRig.group;
 scene.add(hero);
 

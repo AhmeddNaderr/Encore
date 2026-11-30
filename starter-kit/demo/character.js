@@ -1,14 +1,17 @@
-// Character sheet (turnaround) for the calibration hero: same engine, ink and type as the game.
+// Character sheet (turnaround) for the hero, rendered in the shipping look (toon, ink, bloom, HUD type).
+// Default: the Blender-built hero (demo/assets/ollo.glb). ?legacyhero=1 shows the old primitive hero.
 // Capture: node capture/capture.mjs --page demo/character.html --out out/character.mp4 --ss 2 --stills 0 --stills-only
 import * as THREE from 'three';
-import { createStage, createRenderer, run, WIDTH, HEIGHT } from '../engine/core.js';
+import { createStage, createRenderer, run, params, WIDTH, HEIGHT } from '../engine/core.js';
 import { toon, mesh } from '../engine/toon.js';
 import { createSky } from '../engine/sky.js';
 import { createPost } from '../engine/post.js';
 import { createLockup, HUD_FONTS } from '../engine/hud.js';
 import { blotch } from '../engine/textures.js';
 import { createHero } from './hero.js';
+import { createHeroGLB } from './hero-glb.js';
 
+const LEGACY = params.has('legacyhero');
 const stage = createStage();
 const renderer = createRenderer(stage);
 const scene = new THREE.Scene();
@@ -27,28 +30,30 @@ const floor = mesh(new THREE.CylinderGeometry(9, 9, 0.2, 64), toon('#FFFFFF', { 
 floor.position.y = -0.1;
 scene.add(floor);
 
+// front / three-quarter / side / back, each with its own expression and pose
 const views = [
-  { x: -2.55, ry: 0, label: 'front', celebrate: 0.0 },
-  { x: -0.85, ry: -Math.PI / 4, label: '3/4', celebrate: 0 },
-  { x: 0.85, ry: -Math.PI / 2, label: 'side', celebrate: 0 },
-  { x: 2.55, ry: Math.PI, label: 'back', celebrate: 0 },
+  { x: -2.55, ry: 0, pose: { face: { eye: 'open', mouth: 'smile' } } },
+  { x: -0.85, ry: -Math.PI / 4, pose: { excite: 1, face: { eye: 'sparkle', mouth: 'grin' } } },
+  { x: 0.85, ry: -Math.PI / 2, pose: { run: 1, phase: 0.35, face: { eye: 'determined', mouth: 'small' } } },
+  { x: 2.55, ry: Math.PI, pose: {} },
 ];
-const heroes = views.map((v) => {
-  const h = createHero();
+const heroes = [];
+for (const v of views) {
+  const h = LEGACY ? createHero() : await createHeroGLB();
   h.group.position.set(v.x, 0, 0);
   h.group.rotation.y = v.ry;
   scene.add(h.group);
-  return { h, v };
-});
-createLockup(stage, { title: 'OLLO', subtitle: 'The sunstone courier · Sunstone Mesas calibration hero', compact: true });
+  heroes.push({ h, v });
+}
+createLockup(stage, { title: 'OLLO', subtitle: 'The sunstone courier · modeled, rigged and animated in Blender', compact: true });
 const post = createPost(renderer, scene, camera, { ink: { ink: '#1E1A33', inkMix: 0.74 }, bloom: { strength: 0.4, radius: 0.5, threshold: 1.0 }, grade: { saturation: 1.05, contrast: 1.03, vignette: 0.06 } });
 camera.position.set(0, 2.2, 15.5);
-camera.lookAt(0, 0.62, 0);
+camera.lookAt(0, 0.66, 0);
 
 run({
   reset() {}, step() {},
   render(t) {
-    heroes.forEach(({ h, v }, i) => h.update({ t: t + i * 0.7 + 1.0, run: 0, phase: 0, celebrate: v.celebrate, glow: 1 }));
+    heroes.forEach(({ h, v }, i) => h.update({ t: t + i * 0.7 + 1.0, run: 0, phase: 0, glow: 1, ...v.pose }));
     renderer.shadowMap.needsUpdate = true;
     post.render();
   },

@@ -8,6 +8,7 @@ if [[ ! -x "$VENV/bin/python" ]] || ! "$VENV/bin/python" -c "import bpy" 2>/dev/
   uv venv "$VENV" --python 3.13
   uv pip install --python "$VENV/bin/python" "bpy==5.3.0"
 fi
+"$VENV/bin/python" -c "import PIL" 2>/dev/null || uv pip install --python "$VENV/bin/python" pillow   # textures painted in code
 if ! ldconfig -p | grep -q "libEGL.so.1"; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq

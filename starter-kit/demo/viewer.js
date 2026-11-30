@@ -9,7 +9,8 @@ import { createSky } from '../engine/sky.js';
 import { createPost } from '../engine/post.js';
 import { createLockup, HUD_FONTS } from '../engine/hud.js';
 import { blotch } from '../engine/textures.js';
-import { loadGLB, toonify, describe } from '../engine/gltf.js';
+import { loadGLTF, toonify, describe } from '../engine/gltf.js';
+import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
 
 const ASSET = (params.get('asset') || 'sunstone_relic').replace(/[^a-z0-9_-]/gi, '');
 const stage = createStage();
@@ -29,8 +30,11 @@ const floor = mesh(new THREE.CylinderGeometry(4, 4, 0.1, 64), toon('#FFFFFF', { 
 floor.position.y = -0.05;
 scene.add(floor);
 
-const asset = await loadGLB(`./assets/${ASSET}.glb`);
+const gltf = await loadGLTF(`./assets/${ASSET}.glb`);
+const asset = gltf.scene;
 toonify(asset, { rim: { color: '#FFF1C4', strength: 0.35 } });
+asset.traverse((o) => { if (o.isMesh && o.material && o.material.alphaTest > 0) o.layers.set(1); }); // decals on the overlay layer
+const mixers = [];
 const info = describe(asset);
 console.log(`[viewer] ${ASSET}: ${info.meshes} meshes, ${info.tris} tris, materials ${info.materials.join(', ')}`);
 // Three copies: hero turntable plus two fixed angles, like a mini QA sheet in the shipping look.
@@ -39,11 +43,18 @@ const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.
 const k = 1.0 / Math.max(size.x, size.y, size.z);
 const copies = [[0, 1.0, 0], [-1.35, 0.62, 0.9], [1.35, 0.62, 2.2]].map(([x, s, ry]) => {
   const g = new THREE.Group();
-  const c = asset.clone(true);
+  const c = skeletonClone(asset); // skinned meshes need their own skeleton per copy
+  if (gltf.animations.length) {
+    const mx = new THREE.AnimationMixer(c);
+    const clip = gltf.animations.find((a) => /Idle/.test(a.name)) || gltf.animations[0];
+    mx.clipAction(clip).play();
+    mixers.push({ mx, dur: clip.duration });
+  }
   c.position.sub(centre);
   g.add(c);
   g.scale.setScalar(k * s);
-  g.position.set(x, size.y * k * s * 0.5 + 0.08 + (s === 1 ? 0.18 : 0), 0);
+  const standing = gltf.animations.length > 0; // characters stand on the floor; props float for the turntable
+  g.position.set(x, standing ? -box.min.y * k * s : size.y * k * s * 0.5 + 0.08 + (s === 1 ? 0.18 : 0), 0);
   g.userData.ry = ry;
   scene.add(g);
   return g;
@@ -57,7 +68,8 @@ run({
   reset() {}, step() {},
   render(t) {
     copies.forEach((g, i) => { g.rotation.y = g.userData.ry + (i === 0 ? t * 0.9 : 0); g.position.y += 0; });
-    copies[0].position.y = size.y * k * 0.5 + 0.26 + Math.sin(t * 2.6) * 0.04;
+    if (!mixers.length) copies[0].position.y = size.y * k * 0.5 + 0.26 + Math.sin(t * 2.6) * 0.04;
+    mixers.forEach(({ mx, dur }) => { mx.setTime(t % dur); });
     renderer.shadowMap.needsUpdate = true;
     post.render();
   },

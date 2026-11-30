@@ -16,6 +16,11 @@ export function loadGLB(url) {
   return new Promise((resolve, reject) => loader.load(url, (gltf) => resolve(gltf.scene), undefined, reject));
 }
 
+/** Full glTF result (scene + animations), for skinned characters. */
+export function loadGLTF(url) {
+  return new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject));
+}
+
 /**
  * Replace PBR materials with toon materials. Shared source materials map to shared toon materials.
  * opts: { rim, emissiveScale = 1, metalLift = 0.12, cast = true, receive = true }
@@ -37,6 +42,8 @@ export function toonify(root, { rim = null, emissiveScale = 1, metalLift = 0.12,
         map: m.map || null,
         emissive: m.emissive ? m.emissive.clone().multiplyScalar(emissiveScale * (m.emissiveIntensity ?? 1)) : new THREE.Color(0, 0, 0),
         side: m.side,
+        alphaTest: m.alphaTest || 0,
+        transparent: !!m.transparent,
       });
       t.name = m.name;
       if (rim) addRim(t, rim);
