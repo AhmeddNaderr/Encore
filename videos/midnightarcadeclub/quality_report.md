@@ -1,48 +1,66 @@
-# PAST MIDNIGHT — quality report
+# PAST MIDNIGHT — quality report (v2)
 
-Status: all three MP4s are exported and technically validated (numbers below). This report does **not** claim the strict master-prompt gate has passed.
+Status: all three MP4s are re-exported and technically validated (numbers below). This report does **not** claim the strict master-prompt gate has passed.
 
 ## Reference standard
 
-The quality bar was xikhar's pixel metroidvania (x.com/xikhar/status/2127443467651747840). Measured from its 1080p file: 640×360 native pixels at a 3× integer scale, 60 fps, layered parallax with atmospheric haze, a HUD, area title cards and a boss bar. PAST MIDNIGHT matches that native resolution, scale and frame rate. It adds neon emission with bloom, rain, wet-street reflections, hit-pause and screen-shake juice, a 2× pixel-perfect super close-up, and a synced original score. Every frame is drawn procedurally by the engine; there are no sprite sheets.
+The quality bar is xikhar's pixel metroidvania (x.com/xikhar/status/2127443467651747840). Measured from its 1080p file: 640×360 native pixels at a 3× integer scale, 60 fps. Its look comes from luminous depth fog that structures dissolve into, layered silhouettes, overgrown ledges with hanging strands, cables, light shafts and dark framing foliage. PAST MIDNIGHT v2 rebuilds its environments on those same principles, in Midnight Arcade's palette: moonlit rose-mauve fog, warm amber windows and lanterns, brand-red neon.
 
-## Review loops
+## v2 rebuild (after user review)
 
-1. **First stills:** shop band overexposed, limo read as a box, facade hid the skyline. Darkened the windows, raised the signs, redrew the limo profile, varied facade heights.
-2. **Rooftops:** monotonous window grids, blown-out moon, tiny enemies, cold purple palette. Varied the facades with depth fade, retextured the moon, doubled glitch size, shifted to MAC reds and golds.
-3. **Full-timeline stills:** STYLE label and clock overflowed the HUD; rule card unreadable over the red marquee; combo counter collided with titles; boss drew below the floor while rising; ARRIVE text over-bloomed. Re-laid out the HUD, made the rule band opaque, clipped the boss to the floor, and turned ARRIVE into a crisp 2× close-up.
-4. **First full render:** hook staging cluttered (slash on top of the red letters), so the MIDNIGHT sign moved onto a scaffold backdrop, the hook glitch was enlarged, and speed lines and a hit-flash were added. Shop-sign glow ghosted through the club wall: added emission occlusion. Removed the redundant area title from the line shot. Added a logo blimp and foreground silhouettes for depth.
-5. **Delivery checks:** AAC true peak hit +0.8 dBTP. Traced it to the bit-crushed layer of the slash hit at 1.509 s, smoothed it, and re-limited to −2.3 dBTP. A boss-bar sliver appeared in the ARRIVE close-up; it is now hidden during the freeze.
+The v1 cut was rejected: "the world is terrible and has nothing to do with the video I sent… the background and the huge pic of them looks disgusting." Both points were accurate. v1 used flat box buildings with grid windows, and pixelated blow-ups of their portraits (posters, a rooftop billboard, 288 px select cards and a 384 px arrival-card portrait made from 32-colour reductions).
 
-Evidence: [side_by_side.png](side_by_side.png) (official frame vs extracted portrait vs in-game sprite). Contact sheets of the final encodes are in the source package under `review/`.
+What changed:
+
+1. **New environment toolkit** (`engine/env.mjs`):
+   - Posterized depth fog with aerial perspective; three tower layers rising out of the mist; light shafts.
+   - A 1,100 px arching rail truss with pillars, hanging cables and a passing lit train.
+   - Catenary cables with paper lanterns.
+   - Chunky ledges with dentils, puddles and ivy clumps; hanging vines with drips; grass tufts.
+   - Facades with big framed windows and curtains that dissolve into the canyon mist.
+   - Dark framing silhouettes: rooftop railings, tanks and pipes along the bottom, a drip canopy along the top.
+2. **Rooftops, street, club front, arcade hall and boss room re-skinned.** The arcade hall has neon-trimmed columns and arches, glowing cabinet rows in the haze, pendant light cones, sweeping spot beams, a mirror ball and a glossy reflective floor. Its cabinets now run little procedural mini-games instead of pixelated copies of their art.
+3. **Full-resolution official portraits** (`tools/prep_hires.py`, `engine/hires.mjs`). The HUD, crew strip, dialogue boxes, crew select, arrival card and X post mock-up now show crisp crops of their post frames. They are composited at 1080p in CRT-style frames with fine scanlines, with no colour quantization. In-world pixel blow-ups were removed. Inside the pixel world their brand appears only as neon: the lockup on the club marquee and arcade hall, the MIDNIGHT rooftop sign, and the fennec-head logo on a tower.
+4. **Enemies** changed from generic invaders to static-ghost "glitches" with red eyes.
+5. **Layout fixes:** boss title moved clear of the boss marquee; the midnight caption moved clear of the shatter; the arcade sign moved off the area title.
+
+Evidence: [side_by_side.png](side_by_side.png) (official frame, full-res UI portrait, in-game sprite). v2 contact sheets are in the source package under `review/`.
+
+## Earlier loops (v1)
+
+1. Shop band overexposed, limo read as a box: fixed.
+2. Monotonous rooftops and blown-out moon: fixed (superseded by v2).
+3. HUD overflow, unreadable rule card, boss below the floor, over-bloomed ARRIVE: fixed.
+4. Cluttered hook and glow ghosting through walls: fixed with emission occlusion.
+5. AAC true peak at +0.8 dBTP, traced to a crushed slash transient: fixed (−2.3 dBTP). Boss bar hidden in the ARRIVE close-up.
 
 ## Strict scoring
 
 | Requirement | Score | Evidence / limit |
 |---|---:|---|
-| Art fidelity | 8 | Every portrait, poster, billboard, arcade-screen image, the fennec logo and the MIDNIGHT ARCADE CLUB lockup are extracted from their own posts and avatar (side-by-side). In-game sprites are a procedural pixel adaptation. Each keeps its signature traits (white spikes and leather, red lenses, black mask with red eyes, pinstripes, pink round glasses, fur coat and red curls) but is simplified at 44 px. That is not 9. |
-| Originality | 8 | The verbs come from their copy: skip the line, dress for midnight, arrive. Outfit-is-moveset crew tagging (DASH / REVEAL / PHASE) plus a midnight clock only works with a dressed-up collection. Platforming abilities on their own are familiar. |
-| Hook | 8 | 0–3 s: mid-run dash with afterimages, wall-kick, a big glitch slashed on the beat at 1.50 s under their MIDNIGHT sign and moon. No logo, no fade. Not tested on a cold audience. |
-| Clarity | 8 | Rule card at 9.5 s ("SKIP THE LINE. / BEAT MIDNIGHT."). Crew select maps outfit to move. Reveal, phase and dash each shown in isolation. The 15 s cut captions every segment for sound-off. |
-| Motion | 8 provisional | Native 60 fps, deterministic frame-by-frame render, exactly 2,700 frames. Physically shaped arcs, hit-pause (4 frames, intentional), ear and tail secondary motion, smoothed camera. Reviewed through stills and contact sheets, not continuous real-time playback, so 9 is unverified. |
-| Polish | 8 | Bloom, rain, reflections, an elevated train, a working HUD, area titles, dialogue boxes with official portraits, SFX for every action. Weak spots: the hero is small in the limo shot, and HUD text is small on a phone. |
-| Text | 8 | Every word checked in frames. Their exact lines: "He doesn't drive." "He arrives." "We don't wait in line." "Get in." "Dressed for midnight." "3,333 fennecs." "Coming to Robinhood." No garbled text. Tiny HUD labels are secondary. |
-| Lore respect | 9 | Only their own copy and characters. Labels are outfit archetypes (LEATHER, SHADES, MASK, PINSTRIPE, PINK SUIT), not invented names. No mint, price, allocation or financial promise. Robinhood line quoted from their end screen. |
-| Pitch elements | 8 | WL high-score board with sample handles marked SAMPLE; the bots line ("Bots can like a post. They can't dress for midnight."); arrival card into an X post mock-up labelled MOCK-UP; Encore end card. |
-| Founder test | 7 provisional | Not seen by the team. Their lockup in neon, their portraits on every screen and their lines are strengths. The simplified in-game sprites are the risk. No repost likelihood is asserted. |
+| Art fidelity | 8 | Every UI portrait is now a crisp full-res crop of their own post frames, and the logo and lockup are their exact shapes. The in-game sprites are still a procedural 44 px adaptation: signature traits are kept, but the sprites are simplified. That is not 9. |
+| Originality | 8 | Verbs come from their copy (skip the line, dress for midnight, arrive). Outfit-is-moveset tagging (DASH / REVEAL / PHASE) plus a midnight clock. Platforming abilities on their own are familiar. |
+| Hook | 8 | 0–3 s: dash, wall-kick and an on-beat slash in a fog canyon under their MIDNIGHT neon, with a train crossing the arch. No logo, no fade. No cold-audience test. |
+| Clarity | 8 | Rule card at 9.5 s. Crew select maps outfit to move with clean portraits. Each ability is shown in isolation. The 15 s cut captions every segment. |
+| Motion | 8 provisional | Native 60 fps, deterministic, exactly 2,700 frames. Arcs, hit-pause, ear and tail secondary motion, smoothed camera, swaying vines, a moving train and lights. Reviewed through stills and contact sheets, not real-time playback. |
+| Polish | 8 | Environments are rebuilt to the reference's layering and atmosphere; UI portraits are crisp. Limit: the hero is small in wide shots, and some background repetition is visible. |
+| Text | 8 | Every word checked in frames. Only their own lines plus game UI labels. |
+| Lore respect | 9 | Only their copy and characters. Outfit archetype labels, not invented names. No mint or financial promise. |
+| Pitch elements | 8 | Sample WL high-score board, the bots line, arrival card into an X mock-up (labelled), Encore end card. |
+| Founder test | 7 provisional | Not seen by the team. The clean portraits and their neon branding are strengths; the simplified sprites remain the risk. |
 
-**Strict gate: NOT FULLY PASSED.** It needs every score at 8+ with art fidelity and motion at 9+. Art fidelity and motion are 8, and founder confidence is 7 and unverified. Delivered after five loops with these limits stated.
+**Strict gate: NOT FULLY PASSED.** Art fidelity and motion are 8 against a required 9, and founder confidence is unverified. v2 fixes the two problems the user called out (the world and the portraits) but does not change the sprite limitation.
 
 ## Technical checks (final files)
 
-| File | Size | Video | Frames | Audio |
-|---|---|---|---|---|
-| MidnightArcadeClub-PastMidnight-main.mp4 | 47,327,171 B | 1920×1080, 60 fps, H.264 High, yuv420p, BT.709 | 2,700 / 45.000 s | AAC 256k stereo 48 kHz |
-| MidnightArcadeClub-PastMidnight-15s.mp4 | 7,512,703 B | 1080×1920, 60 fps, H.264 High | 900 / 15.000 s | AAC 256k stereo 48 kHz |
-| MidnightArcadeClub-PastMidnight-720p.mp4 | 13,636,476 B | 1280×720, 60 fps, H.264 High | 2,700 / 45.000 s | AAC 256k stereo 48 kHz |
+| File | Bytes | Video | Frames | Loudness |
+|---|---:|---|---|---|
+| MidnightArcadeClub-PastMidnight-main.mp4 | 55,707,091 | 1920×1080, 60 fps, H.264 High | 2,700 / 45.000 s | −14.6 LUFS, −2.3 dBTP |
+| MidnightArcadeClub-PastMidnight-15s.mp4 | 8,497,080 | 1080×1920, 60 fps, H.264 High | 900 / 15.000 s | −14.8 LUFS, −2.5 dBTP |
+| MidnightArcadeClub-PastMidnight-720p.mp4 | 15,712,059 | 1280×720, 60 fps, H.264 High | 2,700 / 45.000 s | −14.6 LUFS, −2.3 dBTP |
 
-All three decode end to end with zero errors and have faststart (moov before mdat). Loudness after encoding: main and 720p −14.6 LUFS / −2.3 dBTP, 15 s −14.8 LUFS / −2.5 dBTP.
+All three decode end to end with zero errors and have faststart, BT.709, AAC 256 kb/s stereo 48 kHz.
 
 ## Delivery boundary
 
-Files only. No social post, DM or contact with the project was made. The X post is a mock-up with a sample handle. The leaderboard rows are fictional samples.
+Files only. No social post, DM or project contact. The X post is a mock-up with a sample handle; the leaderboard rows are fictional samples.
