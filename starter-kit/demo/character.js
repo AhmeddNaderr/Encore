@@ -47,8 +47,8 @@ for (const v of views) {
 }
 createLockup(stage, { title: 'OLLO', subtitle: 'The sunstone courier · modeled, rigged and animated in Blender', compact: true });
 const post = createPost(renderer, scene, camera, { ink: { ink: '#1E1A33', inkMix: 0.74 }, bloom: { strength: 0.4, radius: 0.5, threshold: 1.0 }, grade: { saturation: 1.05, contrast: 1.03, vignette: 0.06 } });
-camera.position.set(0, 2.2, 15.5);
-camera.lookAt(0, 0.66, 0);
+camera.position.set(0, 1.35, 11.8); // framed for the 1.64 m, ~5.5-head hero (about half the frame height)
+camera.lookAt(0, 0.8, 0);
 
 run({
   reset() {}, step() {},

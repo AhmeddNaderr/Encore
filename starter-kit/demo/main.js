@@ -1011,7 +1011,7 @@ function render(t) {
     // Poster camera: low 3/4 front view of the hero at the jump apex, from open air over the
     // lagoon (nothing between lens and hero), long-ish lens, sky behind. Hero on the right third.
     const h = S.pos, focus = new THREE.Vector3(h.x, h.y + 0.95, h.z); // chest height of the 1.64 m hero
-    const yaw = -2.55, elev = -0.16, dist = VERTICAL ? 8.8 : 8.0;
+    const yaw = -2.55, elev = -0.16, dist = VERTICAL ? 6.4 : 5.6; // closer: the hero is slimmer than the old chibi
     camera.fov = VERTICAL ? 48 : 32;
     camera.updateProjectionMatrix();
     camera.position.set(focus.x + Math.sin(yaw) * Math.cos(elev) * dist, focus.y + Math.sin(elev) * dist, focus.z + Math.cos(yaw) * Math.cos(elev) * dist);
@@ -1019,7 +1019,7 @@ function render(t) {
     camera.updateMatrixWorld();
     const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
     const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
-    camera.lookAt(focus.clone().addScaledVector(right, VERTICAL ? 0 : -1.35).addScaledVector(up, VERTICAL ? -1.1 : -0.2));
+    camera.lookAt(focus.clone().addScaledVector(right, VERTICAL ? 0 : -0.95).addScaledVector(up, VERTICAL ? -0.8 : -0.15));
     // Poster lighting: key from camera-left and above, so the face is in the lit band.
     const L = camera.position.clone().sub(focus).normalize().addScaledVector(right, -0.7);
     L.y += 1.0;

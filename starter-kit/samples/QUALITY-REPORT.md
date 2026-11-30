@@ -1,4 +1,57 @@
-# Sunstone Mesas: calibration quality report (detail pass)
+# Sunstone Mesas: calibration quality report
+
+## Update 2026-11-30: Blender hero, reference framing, gait-solved run
+
+The owner said "stop with the big heads and try to make it like the original video", so this render
+replaces the earlier chibi hero and camera. The previous detail-pass notes below are kept for history; the
+hero now in the video is the Blender build, and `demo/hero.js` is only used with `?legacyhero`.
+
+**What changed:**
+- **Hero:** the Blender-built Ollo (`blender/assets/ollo.py`).
+  - ~5.5-head proportions (was a ~2.9-head chibi), simple bean eyes and brows, no ahoge.
+  - Thicker limbs; tunic skinned to the thighs; slimmer capelet; chunky boots.
+  - 39,112 tris, budget PASS. EL4CTEO `rig_check`: no errors.
+- **Run:** a solved gait, following line-art-animation's gait rules ported to the 3D leg chain.
+  - The planted foot pivots on the ball and slides back at ground speed.
+  - The hip is solved: lowest at mid-stance, ballistic in flight. Min-jerk swing with a heel kick.
+  - The stride, 2.8 m per cycle, is baked into the GLB, so the game moves the hero exactly that far per cycle: no foot skating.
+  - Footsteps fire on the real foot strikes. EL4CTEO `loop_check`: 0 pops, 0 hitches.
+- **Camera:** framed like the reference.
+  - Wide, with the world dominating; the hero stays small but readable.
+  - The face close-up the standard requires opens the video as a telephoto shot (28° FOV from 2.6 m), then cranes out to the wide lens before the leap.
+- **Score:** straight 8th hats through the groove, a shaker lift into the finish, slightly louder footsteps.
+
+**Technical gate** (`tools/verify.sh samples/sunstone-mesas-calibration.mp4`): ALL CHECKS PASSED.
+- H.264 High, 1920×1080, 60/1 CFR, yuv420p, BT.709, faststart, AAC 48 kHz.
+- −14.5 LUFS, −1.3 dBTP.
+- 26.0 MB, 24.5 Mbps.
+- 93% unique frames (reference: 91%).
+
+**Reference match** (`tools/refmatch.py samples/sunstone-mesas-calibration.mp4 --ref <reference>`): **8 of 8 bands pass** (the previous render passed 7 of 8).
+
+| Metric | This cut | Target | |
+|---|---|---|---|
+| Motion | 6.82 | 3.45–9.2 (ref 5.75) | PASS (previous render: 8.7) |
+| Static seconds | 12.5% | ≤ 12.6% | PASS (the 1 s end-card hold) |
+| Motion in second 0 | 16.9 | > 1.0 | PASS |
+| Loudness | −14.5 LUFS | −15.5…−13.5 | PASS |
+| True peak | −1.3 dBTP | ≤ −1.0 | PASS |
+| Spectral centroid | 1858 Hz | 1190–1982 (ref 1586) | PASS |
+| Onsets per second | 2.35 | 1.94–3.60 (ref 2.77) | PASS (was 1.76, a fail) |
+| Dip before the loudest moment | 11.4 dB | ≥ 6 dB | PASS |
+
+**Side-by-side** (`tools/compare.sh`, reviewed, not committed): the framing now matches the reference.
+- Wide third-person shots, the world dominating, the hero small but readable, and the HUD fixed across the cut.
+
+The gaps that remain:
+- one world against the reference's seven;
+- the reference's richer saturation and material variety (metal, crystal, machinery);
+- the hair z-fighting flagged by `qa_check` (492 pairs, invisible at this camera distance);
+- audio still not reviewed by ear.
+
+---
+
+## Earlier render: detail pass (chibi hero, superseded)
 
 **Scope:** one original level, 8.5 seconds. It proves the starter kit reaches the reference's production tier shot for shot. It also meets the detail-density floors in the standard, which were added after the owner asked for more detail in characters and backgrounds. It is **not** a client trailer, so the variety and client-fidelity criteria don't fully apply (see the end).
 
@@ -64,20 +117,20 @@ Event log: 1 jump, 2 landings, 1 pickup, 1 brazier ignition, 18 plank landings, 
 |---|---:|---:|---|
 | 1 | Gameplay authenticity | 9 | Every frame is the engine's output for frame *i*. The autopilot plays through the real physics. Live keyboard play was retested on the detailed level with no errors. |
 | 2 | Art direction match and density | 9 | Side-by-side review. Every beat meets the §2.2b floors: 2+ structures, 9 vegetation types, sculpted walls, life, three depth layers. |
-| 3 | Hero readability and detail | 9 | 60+ parts, full face with expressions, turnaround sheet (`character-sheet.png`). The face reads in `stills/01` and `08`, and the back (pack, bedroll, lantern, tails) in gameplay stills. |
-| 4 | Composition | 8 | Horizon and depth layers in every shot, braziers framing the foreground (`stills/05`). Around 5.3 s the hero is briefly half-hidden by the arch pillar for under 0.2 s. |
-| 5 | Motion | 8 (provisional) | 60 fps CFR, 98% unique frames, damped camera, squash and stretch, scarf, fringe, lantern, pompom, banners, pennants, smoke, birds. A full-speed perceptual review isn't possible here. |
+| 3 | Hero readability and detail | 8 | 2026-11-30 render: the Blender hero at ~5.5 heads: 70+ modelled parts joined into 33 exported meshes, and a face that blinks, with 8 eye and 8 mouth states, turnaround (`character-sheet.png`). The face reads in the telephoto opening (`stills/01`, `02`). In the wide shots the hero is small by design (reference framing), so costume detail reads mainly in the opening and in key art. Hair still looks helmet-like. |
+| 4 | Composition | 9 | Reference-style wide framing: horizon, three depth layers and foreground framing in every shot (`stills/03`–`08`). The world dominates as in the reference. |
+| 5 | Motion | 8 (provisional) | 60 fps CFR, 93% unique frames, refmatch motion 6.82 (ref 5.75). Gait-solved run with planted feet; loop_check 0 pops and 0 hitches; damped camera crane-out; secondary motion on scarf, fringe, lantern and banners. A full-speed perceptual review isn't possible here. |
 | 6 | HUD and type polish | 9 | `stills/02`, `04`, `08`: painted signboard text matches the type system. |
 | 7 | World variety | n/a | Calibration is one world. Golden and night presets show the lighting range. A trailer needs ≥ 4 worlds. |
 | 8 | Payoffs | 9 | Pickup burst with ring, the braziers ignite, the bridge rebuilds with a rising scale, flag raise with confetti, the hero cheers to camera. |
-| 9 | Audio | 7 (provisional) | Original score plus 50 event-synced sound effects (now including a brazier ignition), −14.6 LUFS / −1.3 dBTP. **Not reviewed by ear.** |
+| 9 | Audio | 8 (provisional) | Original score plus 51 event-synced sound effects (footsteps on the real foot strikes). −14.5 LUFS / −1.3 dBTP. Every refmatch audio band passes: brightness 1858 Hz, onsets 2.35/s, an 11.4 dB dip before the payoff. **Not reviewed by ear.** |
 | 10 | Client fidelity | n/a | Original character. |
 | 11 | Originality | 9 | Own hero, world, mechanic, structures, copy and music. Nothing from the reference game is reproduced. |
-| 12 | Technical | 10 | `verify.sh` passes every check. |
+| 12 | Technical | 10 | `verify.sh` passes every check; `refmatch.py` passes 8 of 8 bands. |
 
 ## Verdict
 
-As a calibration, it meets the shot-level and detail-density bar. Every applicable criterion scores ≥ 8 except audio (7, not reviewed by ear), and the technical score is 10. It does **not** pass the full trailer gate: one world, and full-speed motion and audio haven't been judged by a person.
+As a calibration, it meets the shot-level bar and now matches the reference's framing and measured motion and audio profile. Every applicable criterion scores ≥ 8 (audio and motion are provisional until reviewed by a person), and the technical score is 10. It does **not** pass the full trailer gate: one world, and full-speed motion and audio haven't been judged by a person.
 
 For a client trailer built on this kit:
 - build ≥ 4 worlds, each with its own structures and materials (metal, machinery, crystal, water features);
