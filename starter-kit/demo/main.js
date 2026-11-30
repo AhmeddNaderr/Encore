@@ -666,10 +666,11 @@ if (KEYART) { hud.setVisible(false); createLockup(stage, { title: 'SUNSTONE\nMES
 const keys = createKeyboard();
 // Reference framing: a wide third-person camera where the world dominates and the hero stays small but readable
 // (the reference keeps its hero at ~3-5% of frame height; ours sits around 12% so the costume still reads).
-const CAM = VERTICAL ? { distance: 12.5, height: 5.2, lookAhead: 2.8, lookHeight: 1.3 } : { distance: 13.0, height: 4.7, lookAhead: 3.4, lookHeight: 1.0 };
+const CAM = VERTICAL ? { distance: 11.0, height: 4.7, lookAhead: 2.6, lookHeight: 1.1 } : { distance: 11.5, height: 4.3, lookAhead: 3.2, lookHeight: 0.85 };
 // The face close-up the standard opens on: a telephoto shot (narrow FOV from 2.6 m) so the small head fills
 // the frame without the lens crowding the running hero. It crane-pulls to the wide game camera before the leap.
-const CLOSE = { distance: 2.6, height: 1.6, lookHeight: 1.42, fov: VERTICAL ? 40 : 28 };
+const FACE_H = heroRig.faceHeight || 1.42; // the hero's head centre, baked into its GLB
+const CLOSE = { distance: FACE_H < 1.2 ? 2.25 : 2.6, height: FACE_H + 0.12, lookHeight: FACE_H + 0.04, fov: VERTICAL ? 40 : 28 };
 const FOV_WIDE = VERTICAL ? 66 : 50;
 const introAmt = (t) => 1 - easeInOutCubic(clamp((t - 0.35) / 0.9));
 const chase = new ChaseCamera(camera, { ...CAM, stiffness: 5.5, yawStiffness: 3.2 });
@@ -683,7 +684,7 @@ function camOffset(t) {
   const intro = introAmt(t);
   const outro = easeInOutCubic(clamp((t - 3.9) / 2.1)); // finishes before the payoff: no pillar crosses the hero at the flag
   return {
-    yaw: 2.45 * intro - 1.0 * outro,
+    yaw: 3.0 * intro - 1.0 * outro, // near-frontal on the face, where both decal eyes read cleanly
     distance: (CLOSE.distance - CAM.distance) * intro + 1.2 * outro,
     height: (CLOSE.height - CAM.height) * intro + 1.0 * outro,
     pitchLook: (CLOSE.lookHeight - CAM.lookHeight) * intro - 0.05 * outro,
@@ -889,6 +890,7 @@ function render(t) {
     t, run, phase: S.phase, air, vy: S.vel.y, landAge: t - S.landT, celebrate,
     excite: S.collectT !== null ? clamp(1 - Math.abs(t - S.collectT - 0.35) / 0.55) : 0,
     glow: gotIt ? clamp((t - S.collectT) / 0.5) : 0,
+    face: !S.manual && t < 0.9 ? { eye: 'open', mouth: 'smile' } : null, // a friendly face for the opening close-up
   });
 
   // Gem.
@@ -1010,8 +1012,8 @@ function render(t) {
   if (KEYART) {
     // Poster camera: low 3/4 front view of the hero at the jump apex, from open air over the
     // lagoon (nothing between lens and hero), long-ish lens, sky behind. Hero on the right third.
-    const h = S.pos, focus = new THREE.Vector3(h.x, h.y + 0.95, h.z); // chest height of the 1.64 m hero
-    const yaw = -2.55, elev = -0.16, dist = VERTICAL ? 6.4 : 5.6; // closer: the hero is slimmer than the old chibi
+    const h = S.pos, focus = new THREE.Vector3(h.x, h.y + FACE_H * 0.72, h.z); // the hero's chest
+    const yaw = -2.55, elev = -0.16, dist = (VERTICAL ? 6.4 : 5.6) * Math.min(1, FACE_H / 1.42 + 0.12); // scale to the hero
     camera.fov = VERTICAL ? 48 : 32;
     camera.updateProjectionMatrix();
     camera.position.set(focus.x + Math.sin(yaw) * Math.cos(elev) * dist, focus.y + Math.sin(elev) * dist, focus.z + Math.cos(yaw) * Math.cos(elev) * dist);

@@ -1,0 +1,41 @@
+{
+ "asset": "SK_Ollo (fennec, SDF-sculpted)",
+ "tool": "EL4CTEO blender-skills (blender-asset-qa qa_check, blender-character-rigging rig_check unreal profile, blender-animation loop_check)",
+ "qa_check": {
+  "pass": false,
+  "errors": [
+   "SM_Ollo_Body: no UV map",
+   "SM_Ollo_ScarfTail_A: no UV map",
+   "SM_Ollo_ScarfTail_B: no UV map",
+   "SM_Ollo_Strap: 16 zero-area UV faces",
+   "z-fighting: SM_Ollo_Body<->SM_Ollo_Mouth (49 overlapping coplanar tri pairs)"
+  ],
+  "warnings": [
+   "SM_Ollo_Satchel: ~58.26% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+   "SM_Ollo_Scarf: ~89.84% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+   "SM_Ollo_Strap: duplicate verts=20 loose verts=0",
+   "hidden back-to-back faces: SM_Ollo_Body<->SM_Ollo_Strap (17 pairs) - delete to save tris",
+   "hidden back-to-back faces: SM_Ollo_ScarfTail_A<->SM_Ollo_ScarfTail_B (2 pairs) - delete to save tris",
+   "asset lowest point z=-0.0054 (not resting on ground plane z=0)"
+  ]
+ },
+ "rig_check": {
+  "pass": true,
+  "errors": [],
+  "warnings": [
+   "3 UE mannequin names missing - IK Retargeter needs manual chains"
+  ]
+ },
+ "loop_check": {
+  "AN_Ollo_Idle": {
+   "loops": true,
+   "pops": [],
+   "hitches": []
+  },
+  "AN_Ollo_Run": {
+   "loops": true,
+   "pops": [],
+   "hitches": []
+  }
+ }
+}

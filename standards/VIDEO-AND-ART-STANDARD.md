@@ -86,6 +86,18 @@ Takeaway: day worlds are **high-key and airy**, with large light areas and mid-s
 6. **Client IP:** translate the client's characters and world faithfully into this style. Preserve silhouette, palette, signature features and accessories. Verify side by side with the original art (keep `art/side_by_side.png`). Where exact art is required (portraits, logos), use the original files in UI and end cards.
 7. **Key art, thumbnails and posters** are rendered from the same engine and presets at 2× supersampling, with the hero in an action pose. Never switch to a different illustration style for marketing art.
 
+### 2.2a Character modelling (owner feedback: the primitive-built heroes were "very bad 3d models")
+
+Detail count is not quality. The reference's hero is a simple, iconic, polished mascot: one seamless form, one dominant colour that pops against the world, a clean readable silhouette at gameplay size, and an expressive face.
+
+- **Build:** sculpt characters as **one seamless surface** with signed-distance blending (`starter-kit/blender/lib/sdf.py`).
+  - Smooth-blended volumes are melted by marching cubes.
+  - Colour regions are soft vertex-colour paint.
+  - Accessories are separate meshes.
+  - Never assemble a body from intersecting spheres, cones and tubes.
+- **Design:** an original mascot in the reference's family. A signature silhouette feature (Ollo's fennec ears and tail), mascot proportions, a decal face with 8 eye and 8 mouth states.
+- **Proof before video:** an in-engine character sheet and the opening face close-up, reviewed at full size, plus EL4CTEO `qa_check`, `rig_check` and `loop_check`.
+
 ### 2.2b Detail density (minimums; the owner asked for more detail in characters and backgrounds)
 
 "Readable" is not enough. Every frame should reward a pause. Treat these as floors, not targets. Model them on `starter-kit/demo/hero.js` and `starter-kit/demo/props.js`.
@@ -167,6 +179,8 @@ See `starter-kit/samples/blender/` for the worked example (sunstone relic: three
 Cut on action, not mid-move. Hard cuts between worlds are fine (the reference uses them). Optionally whip in on a sound cue.
 
 ### 2.6 Audio
+
+**No voice, ever** (owner's rule): no voice-over, narration, dialogue, character voices, vocal samples or AI/TTS voices. The reference carries everything with music and SFX, and so do we.
 
 1. Original music only, composed for the piece. It builds, drops on the first payoff, and resolves on the end card.
 2. **A sound effect for every action**, placed from the game's event log (jump, land, pickup, build, complete, footsteps), so sync is frame-exact.

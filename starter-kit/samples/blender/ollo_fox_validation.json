@@ -1,0 +1,98 @@
+{
+ "objects": [
+  {
+   "name": "SM_Ollo_Body",
+   "tris": 29000,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Ollo_Eyes",
+   "tris": 873,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Ollo_Mouth",
+   "tris": 277,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Ollo_Nose",
+   "tris": 440,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Ollo_Pendant",
+   "tris": 20,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Ollo_Satchel",
+   "tris": 636,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Ollo_Scarf",
+   "tris": 1248,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Ollo_ScarfTail_A",
+   "tris": 68,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Ollo_ScarfTail_B",
+   "tris": 68,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  },
+  {
+   "name": "SM_Ollo_Strap",
+   "tris": 4016,
+   "non_manifold": 0,
+   "loose_verts": 0,
+   "scale_applied": true
+  }
+ ],
+ "issues": [],
+ "tris": 36646,
+ "materials": [
+  "MAT_Ollo_Eyes",
+  "MAT_Ollo_Fur",
+  "MAT_Ollo_Gold",
+  "MAT_Ollo_Leather",
+  "MAT_Ollo_LeatherDark",
+  "MAT_Ollo_Mouth",
+  "MAT_Ollo_Nose",
+  "MAT_Ollo_ScarfA",
+  "MAT_Ollo_ScarfB",
+  "MAT_Ollo_Sunstone"
+ ],
+ "status": "PASS",
+ "budget_tris": 40000,
+ "bones": 32,
+ "actions": [
+  "AN_Ollo_Cheer",
+  "AN_Ollo_Fall",
+  "AN_Ollo_Idle",
+  "AN_Ollo_Jump",
+  "AN_Ollo_Run"
+ ]
+}

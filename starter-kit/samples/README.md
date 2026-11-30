@@ -4,9 +4,10 @@ Everything here was rendered by this kit in a cloud container: headless Chromium
 
 | File | What |
 |---|---|
-| `sunstone-mesas-calibration.mp4` | 8.5 s gameplay capture, 1920×1080, 60 fps, with an original score and event-synced SFX. The hero is the Blender-built Ollo: ~5.5-head proportions, a gait-solved run with planted feet. The camera is framed like the reference: wide, with the world dominating and the hero small but readable. It runs as follows:<br>• opens on a telephoto close-up of the hero's face at the camp;<br>• cranes out to the wide game camera before the leap;<br>• last-sunstone burst, the shrine braziers ignite, the bridge rebuilds plank by plank (each plank one note higher);<br>• crossing through the arch gate;<br>• reveal and the level-complete card. |
+| `sunstone-mesas-calibration.mp4` | 8.5 s gameplay capture, 1920×1080, 60 fps, with an original score and event-synced SFX (no voice). The hero is Ollo the fennec courier, an original mascot SDF-sculpted in Blender as one seamless form (`blender/assets/ollo_fox.py`), with a gait-solved run and procedural ears, tail and scarf. The camera is framed like the reference: wide, with the world dominating. It runs as follows:<br>• opens on a near-frontal close-up of the hero's face at the camp;<br>• cranes out to the wide game camera before the leap;<br>• last-sunstone burst, the shrine braziers ignite, the bridge rebuilds plank by plank (each plank one note higher);<br>• crossing through the arch gate;<br>• reveal and the level-complete card. |
 | `stills/*.jpg` | Frames from the capture: opening close-up, title, jump, sunstone burst, braziers in the foreground, bridge crossing, arch gate, level complete |
-| `character-sheet.png` | In-engine turnaround of the hero (front, ¾, side, back) |
+| `character-sheet.png` | In-engine turnaround of the hero (front, ¾, run, back) |
+| `blender/ollo_fox_*` | The hero's brief and compare loop (`ollo_fox_brief.md`), validation JSON, EL4CTEO QA results, and Workbench turnaround and pose sheets |
 | `keyart-16x9.png`, `keyart-9x16.png`, `thumbnail-1280x720.jpg` | Key art and thumbnail: the same engine and look, poster camera and lighting, title lockup |
 | `vertical-gameplay.jpg`, `vertical-endcard.jpg` | Native 1080×1920 frames (`--vertical`), not crops |
 | `preset-golden.jpg`, `preset-night.jpg` | The same moment under the golden-hour and night presets (lamps, point lights, fireflies, bloom) |

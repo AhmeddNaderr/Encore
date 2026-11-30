@@ -14,6 +14,7 @@ Read `standards/VIDEO-AND-ART-STANDARD.md` before starting. It holds the measure
 3. **Every shot shows the signature mechanic and ends on a payoff.** The main cut (30–45 s) opens on gameplay at frame 0 (no logo intro) and has 6–9 beats of 3–6 s across ≥ 4 distinct worlds, each with its own lighting preset. It ends on a level-complete card: headline, stats pill, CTA pill.
 4. **HUD in the game itself:** collectible counter, level tag, ability bar with a live active state, ≤ 8-word lore captions, outlined level titles. Heavy rounded type (Rubik), cream pills with ink borders.
 5. **Audio:** original music that builds, drops on the first payoff and resolves on the end card, plus a sound effect for every action from the game's event log. Master to −14.5 LUFS, ≤ −1 dBTP, 48 kHz.
+   **Never use voice** (owner's rule): no voice-over, narration, dialogue, character voices, vocal samples or AI/TTS voices. Do this even when a skill pack offers narration (anidoodle `narrate`, animate `voice.mjs`). Audio is music plus SFX only, like the reference.
 6. **Delivery spec:** H.264 High, yuv420p, CRF ≤ 18, BT.709 tags, faststart, 2× supersampled render, AAC 256 kbps. `starter-kit/tools/verify.sh` must pass.
 7. **Detail density** (the owner pushed for this explicitly). Heroes need 40+ modelled parts:
    - a full expressive face that blinks;
@@ -27,7 +28,12 @@ Read `standards/VIDEO-AND-ART-STANDARD.md` before starting. It holds the measure
    - foreground, midground and background layers;
    - a payoff the world reacts to.
 
-   Open on a close shot of the hero's face. See standard §2.2b and `starter-kit/demo/hero.js` / `props.js`.
+   Open on a close shot of the hero's face. See standard §2.2b, `starter-kit/blender/assets/ollo_fox.py` and `props.js`.
+7b. **Character models** (owner: the primitive-built heroes were "very bad 3d models"). Build every character the way the reference's hero is built:
+   - **One seamless sculpted form.** Use SDF sculpting (`starter-kit/blender/lib/sdf.py`): blended volumes melted into one mesh, fur and skin regions as soft vertex-colour paint. Never assemble a character from intersecting primitives.
+   - **An iconic silhouette with one dominant colour** that contrasts with the world and reads at 40 px.
+   - **Mascot-style shape language** in the reference's family: big readable features, a simple decal face with expressions.
+   - **Proof:** review the character in the real engine (character sheet plus the opening close-up) before any video render, and pass EL4CTEO `qa_check`, `rig_check` and `loop_check`.
 8. **Art** (key art, thumbnails, posters, character sheets) is rendered from the same engine and presets at 2× SS. Never a different style.
 9. **Originality:** match the reference's quality and aesthetic family; never copy its game (hero concept, levels, names, copy). Translate the client's IP faithfully and prove it with a side-by-side against their original art.
 10. **Quality gate before delivery:**
@@ -79,7 +85,7 @@ python3 tools/refmatch.py out/clip.mp4                     # measured match to t
 
 - `starter-kit/engine/`: renderer and deterministic clock (`core.js`), cel materials, rim light, seam fix (`toon.js`), ink outline pass (`ink.js`), post stack (`post.js`), water, sky, particles, HUD, chase camera.
 - `starter-kit/demo/`: "Sunstone Mesas", the calibration level. Copy it as the template for a new game; replace the world, hero, mechanic and copy.
-  - `hero.js`: the detailed hero rig (face, costume, accessories, secondary motion).
+  - Hero: Ollo the fennec courier, SDF-sculpted in Blender (`blender/assets/ollo_fox.py` + `ollo_fox_sculpt.py` → `demo/assets/ollo_fox.glb`), driven by `hero-glb.js` (clips, face atlas, ears, tail, scarf). `hero.js` is the legacy primitive hero (`?legacyhero`).
   - `props.js`: structures, vegetation, life and landmarks.
   - `character.html`: the turnaround sheet.
 - `starter-kit/engine/build.js`: `MergeBuilder` (static detail, one mesh per material) and `Instancer` (thousands of props). `toon.js` has `addSway()` for overlay foliage.

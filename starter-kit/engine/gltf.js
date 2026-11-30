@@ -7,7 +7,7 @@
 //   toonify(relic, { rim: { color: '#FFF1C4', strength: 0.4 } });
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { gradientMap, addRim } from './toon.js';
+import { gradientMap, addRim, addGloss } from './toon.js';
 
 const loader = new GLTFLoader();
 const RAMP = gradientMap();
@@ -44,9 +44,11 @@ export function toonify(root, { rim = null, emissiveScale = 1, metalLift = 0.12,
         side: m.side,
         alphaTest: m.alphaTest || 0,
         transparent: !!m.transparent,
+        vertexColors: !!m.vertexColors, // SDF-sculpted characters carry their fur/skin regions per vertex
       });
       t.name = m.name;
       if (rim) addRim(t, rim);
+      if (!m.map && (m.roughness ?? 1) < 0.35) addGloss(t, { strength: m.metalness > 0.5 ? 0.5 : 0.85 });
       cache.set(m, t);
       return t;
     });

@@ -1,10 +1,11 @@
-// The Blender-built hero (starter-kit/blender/assets/ollo.py -> demo/assets/ollo.glb) with the same
-// interface as demo/hero.js: createHeroGLB() -> { group, update(pose), materials, parts }.
+// The Blender-built hero with the same interface as demo/hero.js: createHeroGLB() -> { group, update(pose), materials, parts }.
+// Default: Ollo the fennec courier, an SDF-sculpted mascot (blender/assets/ollo_fox.py -> demo/assets/ollo_fox.glb).
+// The earlier human build (assets/ollo.py -> ollo.glb) still loads with createHeroGLB({ url: './assets/ollo.glb' }).
 //
 // - Body motion: the five Blender clips (AN_Ollo_Idle/Run/Jump/Fall/Cheer), sampled by game state every
 //   frame (action.time + weights, mixer.update(0)): a pure function of the pose, so captures stay deterministic.
 // - Face: eye and mouth decals read a 4x2 atlas; expressions are texture offsets.
-// - Cloth, hair and lantern bones (scarf_*, poncho_*, ahoge, lantern) are procedural on top of the clips.
+// - Ears, tail and scarf bones (and the human build's poncho/lantern) are procedural on top of the clips.
 import * as THREE from 'three';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
 import { loadGLTF, toonify } from '../engine/gltf.js';
@@ -15,10 +16,11 @@ import { clamp, lerp } from '../engine/core.js';
 export const EYES = { open: 0, half: 1, closed: 2, happy: 3, surprised: 4, determined: 5, sparkle: 6, look: 7 };
 export const MOUTHS = { smile: 0, open: 1, o: 2, grin: 3, small: 4, determined: 5, cat: 6, wobbly: 7 };
 const CLIPS = ['Idle', 'Run', 'Jump', 'Fall', 'Cheer'];
-let cached = null;
+const cache = {};
 
-export async function createHeroGLB({ url = './assets/ollo.glb', rim = { color: '#ECE6FF', strength: 0.36, power: 2.0 } } = {}) {
-  if (!cached) cached = await loadGLTF(url);
+export async function createHeroGLB({ url = './assets/ollo_fox.glb', rim = { color: '#FFF1DC', strength: 0.3, power: 2.2 } } = {}) {
+  if (!cache[url]) cache[url] = await loadGLTF(url);
+  const cached = cache[url];
   const gltf = cached;
   const model = skeletonClone(gltf.scene);
   toonify(model, { rim });
@@ -78,7 +80,8 @@ export async function createHeroGLB({ url = './assets/ollo.glb', rim = { color: 
   // Procedural bones: rotate about model-space axes expressed in each bone's rest frame.
   model.updateMatrixWorld(true);
   const proc = {};
-  for (const n of ['ahoge', 'poncho_f', 'poncho_b', 'lantern', 'scarf_a_01', 'scarf_a_02', 'scarf_a_03', 'scarf_b_01', 'scarf_b_02', 'scarf_b_03']) {
+  for (const n of ['poncho_f', 'poncho_b', 'lantern', 'scarf_a_01', 'scarf_a_02', 'scarf_a_03', 'scarf_b_01', 'scarf_b_02', 'scarf_b_03',
+    'ear_l_01', 'ear_l_02', 'ear_r_01', 'ear_r_02', 'tail_01', 'tail_02', 'tail_03', 'tail_04']) {
     const b = byName(n);
     if (!b) continue;
     const qw = b.getWorldQuaternion(new THREE.Quaternion());
@@ -129,6 +132,19 @@ export async function createHeroGLB({ url = './assets/ollo.glb', rim = { color: 
     turn('poncho_f', 0.28 * run + 0.05 * flutter * run - lift * 0.4, 0);
     turn('poncho_b', -0.18 * run - 0.04 * flutter * run + lift * 0.3, 0);
     turn('lantern', 0.35 * run + 0.22 * Math.sin(t * 8.5 + 1) * (0.4 + run) + lift * 0.4, 0.15 * Math.sin(t * 6.1));
+    // Fennec ears: lean back with speed, flop with vertical motion, an idle twitch every few seconds.
+    const twitch = (() => { const u = (t + 1.3) % 3.7; return u < 0.22 ? Math.sin((u / 0.22) * Math.PI) : 0; })();
+    for (const [side, sg] of [['l', 1], ['r', -1]]) {
+      const back = 0.42 * run + (air ? clamp(vy / 9) * 0.35 - clamp(-vy / 9) * 0.25 : 0);
+      const wob = Math.sin(t * 9.5 + (sg > 0 ? 0 : 1.1)) * 0.05 * (0.3 + run);
+      turn(`ear_${side}_01`, -back + wob + (side === 'l' ? 0.12 * twitch : 0), -sg * (0.06 * run + 0.05 * twitch), 0);
+      turn(`ear_${side}_02`, -0.45 * back + wob * 1.6, 0, 0);
+    }
+    // Tail: streams back and straightens with speed, sways with the stride, lifts in the air.
+    const sway = run > 0.05 ? 0.26 * Math.sin(cycle * Math.PI * 2) * run : 0.16 * Math.sin(t * 1.7);
+    const tailLift = air ? -0.25 * clamp(vy / 10) + 0.35 * clamp(-vy / 10) : 0;
+    turn('tail_01', -0.3 * run + tailLift, 0, sway);
+    for (let k = 2; k <= 4; k++) turn(`tail_0${k}`, -0.2 * run + 0.04 * Math.sin(t * 4 - k), 0, sway * (0.4 + 0.25 * k) + Math.sin(t * 2.3 - k * 0.8) * 0.06);
     for (const tail of ['a', 'b']) {
       for (let k = 1; k <= 3; k++) {
         const base = k === 1 ? 0.18 + 0.85 * run + lift * 1.2 : 0.1 + 0.2 * run;
@@ -164,5 +180,6 @@ export async function createHeroGLB({ url = './assets/ollo.glb', rim = { color: 
   cached.scene.traverse((o) => { if (o.userData && o.userData.ollo_run_stride_m) gait = o.userData; });
   const strideM = gait.ollo_run_stride_m || (2 * Math.PI) / 2.2;
   const strikeCycle = gait.ollo_run_strike_cycle || 0;
-  return { group, update, materials, strideM, strikeCycle, parts: { model, mixer, actions } };
+  const faceHeight = gait.ollo_face_height_m || 1.42; // head centre (m): framing for close-ups and key art
+  return { group, update, materials, strideM, strikeCycle, faceHeight, parts: { model, mixer, actions } };
 }

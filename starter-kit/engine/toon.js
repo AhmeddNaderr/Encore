@@ -55,6 +55,28 @@ export function addRim(material, { color = '#FFFFFF', strength = 0.35, power = 2
 }
 
 /**
+ * Toon gloss: a hard-edged highlight for glossy toon materials (nose, gems, metal trims), placed from a
+ * fixed view-space light direction, so it reads like the painted highlights in the reference. Chains any
+ * previous onBeforeCompile (rim, sway).
+ */
+export function addGloss(material, { strength = 0.85, size = 0.93, dir = [-0.35, 0.6, 0.72], color = '#FFFFFF' } = {}) {
+  const prev = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, r) => {
+    prev?.(shader, r);
+    shader.uniforms.glossDir = { value: new THREE.Vector3(...dir).normalize() };
+    shader.uniforms.glossColor = { value: new THREE.Color(color) };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 glossDir; uniform vec3 glossColor;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { float g = dot(normalize(vNormal), glossDir);
+          totalEmissiveRadiance += glossColor * smoothstep(${size.toFixed(3)}, ${(size + 0.02).toFixed(3)}, g) * ${strength.toFixed(3)}; }`);
+  };
+  const prevKey = material.customProgramCacheKey?.bind(material);
+  material.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}-gloss-${strength}-${size}-${dir.join(',')}`;
+  return material;
+}
+
+/**
  * Wind sway for foliage on the OVERLAY layer (grass, flowers, reeds). Displaces vertices by height
  * in object space, phase-shifted per instance. Keep inked (solid-layer) objects still: the ink pass
  * renders un-swayed normals and lines would drift. Update `material.userData.sway.value = t` per frame.

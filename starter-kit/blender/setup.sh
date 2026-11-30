@@ -9,6 +9,7 @@ if [[ ! -x "$VENV/bin/python" ]] || ! "$VENV/bin/python" -c "import bpy" 2>/dev/
   uv pip install --python "$VENV/bin/python" "bpy==5.3.0"
 fi
 "$VENV/bin/python" -c "import PIL" 2>/dev/null || uv pip install --python "$VENV/bin/python" pillow   # textures painted in code
+"$VENV/bin/python" -c "import skimage" 2>/dev/null || uv pip install --python "$VENV/bin/python" scikit-image scipy   # SDF sculpting (marching cubes)
 if ! ldconfig -p | grep -q "libEGL.so.1"; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
