@@ -4,7 +4,7 @@ Everything here was rendered by this kit in a cloud container: headless Chromium
 
 | File | What |
 |---|---|
-| `sunstone-mesas-calibration.mp4` | 8.5 s gameplay capture, 1920×1080, 60 fps, with an original score and event-synced SFX. It runs as follows:<br>• opens on a close-up of the hero's face at the camp;<br>• swings behind through the leap;<br>• last-sunstone burst, the shrine braziers ignite, the bridge rebuilds plank by plank (each plank one note higher);<br>• crossing through the arch gate;<br>• reveal orbit and the level-complete card. |
+| `sunstone-mesas-calibration.mp4` | 8.5 s gameplay capture, 1920×1080, 60 fps, with an original score and event-synced SFX. The hero is the Blender-built Ollo: ~5.5-head proportions, a gait-solved run with planted feet. The camera is framed like the reference: wide, with the world dominating and the hero small but readable. It runs as follows:<br>• opens on a telephoto close-up of the hero's face at the camp;<br>• cranes out to the wide game camera before the leap;<br>• last-sunstone burst, the shrine braziers ignite, the bridge rebuilds plank by plank (each plank one note higher);<br>• crossing through the arch gate;<br>• reveal and the level-complete card. |
 | `stills/*.jpg` | Frames from the capture: opening close-up, title, jump, sunstone burst, braziers in the foreground, bridge crossing, arch gate, level complete |
 | `character-sheet.png` | In-engine turnaround of the hero (front, ¾, side, back) |
 | `keyart-16x9.png`, `keyart-9x16.png`, `thumbnail-1280x720.jpg` | Key art and thumbnail: the same engine and look, poster camera and lighting, title lockup |
@@ -20,6 +20,8 @@ cd starter-kit && npm ci
 node capture/capture.mjs --page demo/index.html --out out/calibration-video.mp4 --ss 2 --stills 0,30,73,125,175,262,300,500
 python3 -I audio/score.py out/calibration-video.events.json out/calibration-audio.wav
 ffmpeg -i out/calibration-video.mp4 -i out/calibration-audio.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest out/sunstone-mesas-calibration.mp4
+tools/verify.sh out/sunstone-mesas-calibration.mp4
+python3 tools/refmatch.py out/sunstone-mesas-calibration.mp4
 node capture/capture.mjs --page demo/index.html --query keyart=1 --out out/keyart.mp4 --ss 2 --stills 73 --stills-only
 node capture/capture.mjs --page demo/character.html --out out/character.mp4 --ss 2 --stills 0 --stills-only
 ```

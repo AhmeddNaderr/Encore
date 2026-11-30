@@ -188,7 +188,7 @@ def sfx_step(surface='grass'):
     t = t_axis(0.07)
     if surface == 'wood':
         return (np.sin(2 * np.pi * 620 * t) * np.exp(-t / 0.018) + fft_filter(rng.standard_normal(len(t)), lo=600, hi=3000) * np.exp(-t / 0.01) * 0.6) * 0.22
-    return fft_filter(rng.standard_normal(len(t)), lo=1500, hi=6000) * np.exp(-t / 0.012) * 0.16
+    return fft_filter(rng.standard_normal(len(t)), lo=1500, hi=6000) * np.exp(-t / 0.012) * 0.2
 
 
 def sfx_jump():
@@ -296,8 +296,8 @@ MUSIC = {
              (12, 'D2', 2, .95), (14, 'D2', 2.5, .7)],
     'kick': [4, 5, 6, 7, 8, 9, 10, 11, 12],
     'clap': [5, 7, 9, 11],
-    'hat': [x / 2 for x in range(9, 24, 2)],  # off-beat 8ths, beats 4.5 .. 11.5
-    'shaker': [x / 4 for x in range(0, 16)],  # 16ths through the intro bar
+    'hat': [x / 2 for x in range(8, 24)],  # straight 8ths through the groove, beats 4 .. 11.5 (off-beats accented)
+    'shaker': [x / 4 for x in range(0, 16)] + [x / 4 for x in range(32, 48)],  # 16ths: intro bar + the lift into the finish
     'fill': [11.5, 11.625, 11.75, 11.875],
     'crash': [12],
     'swell': [(3.0, 1.0)],  # (start beat, beats) noise riser into the drop
@@ -329,7 +329,7 @@ def render_music(duration, bpm):
     for b in MUSIC['clap']:
         place(buf, clap(), b * beat, 0.9, 0.05)
     for b in MUSIC['hat']:
-        place(buf, hat(0.9), b * beat, 1.0, 0.3)
+        place(buf, hat(0.9 if b % 1 else 0.5), b * beat, 1.0, 0.3)
     for i, b in enumerate(MUSIC['shaker']):
         place(buf, shaker(0.6 + 0.4 * (i % 2 == 0)), b * beat, 1.0, -0.35)
     for i, b in enumerate(MUSIC['fill']):

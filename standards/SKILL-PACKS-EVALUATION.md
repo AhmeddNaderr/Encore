@@ -47,15 +47,15 @@ under the current standard.
 
 ## 3. Defects found in the Ollo hero by the new tools
 
-| Found by | Defect | Effect on screen | Fix |
+| Found by | Defect | Effect on screen | Status (re-checked) |
 |---|---|---|---|
-| EL4CTEO `loop_check` | Run loop hitch: calf_l 17.2°/frame into the seam vs 2.9° out (also calf_r, foot_l, foot_r) | A visible stutter once per stride in every run shot | Cyclic F-curves (Cycles modifier) before export |
-| line-art `gait` rule 1, measured in bpy | The run clip covers 3.27 m of ground per cycle; `main.js` advances the phase for 2.86 m | Feet skate 14% | Phase gain = 2π / stride, with the stride exported from Blender |
-| Same measurement | Stance foot planted only 2 of 20 frames (a run wants ~30%) | Floaty, weightless run | Gait-solved run: planted foot at ground speed, min-jerk swing, solved hip height |
-| EL4CTEO `rig_check` / `qa_check` | 56 body verts with >4 influences; 1028 not normalised | glTF drops influences silently, so joints twitch slightly | Limit to 4 and normalise after auto-weights |
-| EL4CTEO `stress_poses` | The tunic doesn't follow a 120° knee raise or a crouch; the thigh punches through | Clipping on jumps and landings | Stronger thigh weights at the hem, front/back aware |
-| EL4CTEO `qa_check` | 501 coplanar overlapping tris in the hair; eye/mouth decals overlap | Ink-pass flicker on the hair | Offset overlapping locks; separate decal layers |
-| EL4CTEO `rig_check` (unreal profile) | Missing spine_03, ball_l, ball_r | UE IK Retargeter needs manual chains | Add them for the UE export |
+| EL4CTEO `loop_check` | Run loop hitch: calf_l 17.2°/frame into the seam vs 2.9° out (also calf_r, foot_l, foot_r) | A visible stutter once per stride | **Fixed.** The run is now a solved gait with its seam in mid-flight. `loop_check`: Run and Idle loop with 0 pops and 0 hitches |
+| line-art `gait` rule 1, measured in bpy | The run clip covered 3.27 m of ground per cycle; `main.js` advanced the phase for 2.86 m | Feet skated 14% | **Fixed.** The stride (2.8 m per cycle) is baked into the GLB as node extras, and the game advances the phase by speed / stride. The stance foot moves 0.139 m/frame, about 2.78 m per cycle. Footsteps fire on the real foot strikes |
+| Same measurement | Stance foot planted only 2 of 20 frames | Floaty, weightless run | **Fixed.** Planted for 4 frames plus a heel-off pivot on the ball of the foot; hip solved lowest at mid-stance (−3.5 cm), ballistic in flight; knee 28° at strike, 114° in swing |
+| EL4CTEO `rig_check` / `qa_check` | 56 body verts with >4 influences; 1028 not normalised | glTF drops influences silently, so joints twitch slightly | **Fixed.** Limited to 4 and normalised after auto-weights: 0 / 0 |
+| EL4CTEO `stress_poses` | The tunic doesn't follow a 120° knee raise or a crouch | Clipping on extreme poses | **Improved.** Stronger, front-aware thigh weights. Still clips past ~90° of hip flex, which the game clips never reach (run ≤ 57°, jump 62°) |
+| EL4CTEO `qa_check` | 501 coplanar overlapping tris in the hair; eye and mouth decals overlap | Possible ink-pass flicker on the hair | **Open.** Per-lock 0.7 mm layers and a separate mouth decal layer did not clear the tool's 2 mm tolerance (492 hair pairs remain: locks against the cap). The decals are alpha-clipped and their opaque texels don't overlap, so they are invisible in practice |
+| EL4CTEO `rig_check` (unreal profile) | Missing spine_03, ball_l, ball_r | UE IK Retargeter needs manual chains | **Open.** Planned with the UE export |
 
 ## 4. Upgrades to the game-video pipeline, in order of impact
 

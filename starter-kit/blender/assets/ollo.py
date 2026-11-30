@@ -221,7 +221,7 @@ def head_point(az, el, lift=0.0):
 
 
 # Face decals: duplicate the front faces, push out 3.5 mm, planar UVs onto atlas cell 0.
-def face_decal(name, xr, zr, mat, cols=4, rows=2):
+def face_decal(name, xr, zr, mat, cols=4, rows=2, push=0.0025):
     bm = bmesh.new()
     bm.from_mesh(head.data)
     keep = []
@@ -232,7 +232,7 @@ def face_decal(name, xr, zr, mat, cols=4, rows=2):
             keep.append(f)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in keep], context="FACES")
     for v in bm.verts:
-        v.co += v.normal * 0.0025
+        v.co += v.normal * push
     for layer in list(bm.loops.layers.uv):  # drop the head sphere's UVs: the exporter would use them
         bm.loops.layers.uv.remove(layer)
     uv = bm.loops.layers.uv.new("UVMap")
@@ -254,7 +254,7 @@ def face_decal(name, xr, zr, mat, cols=4, rows=2):
 EYE_X, EYE_Z = (-0.8 * HEAD_R, 0.8 * HEAD_R), (HEAD.z - 0.42 * HEAD_R, HEAD.z + 0.36 * HEAD_R)   # must match ollo_textures cells
 MOUTH_X, MOUTH_Z = (-0.3 * HEAD_R, 0.3 * HEAD_R), (HEAD.z - 0.74 * HEAD_R, HEAD.z - 0.44 * HEAD_R)
 eyes = face_decal("SM_Ollo_Eyes", EYE_X, EYE_Z, M["eyes"])
-mouth = face_decal("SM_Ollo_Mouth", MOUTH_X, MOUTH_Z, M["mouth"])
+mouth = face_decal("SM_Ollo_Mouth", MOUTH_X, MOUTH_Z, M["mouth"], push=0.0034)  # own layer: no coplanar overlap with the eyes
 
 nose = add_prim("primitive_uv_sphere_add", "SM_Ollo_Nose", geo, M["skin"], segments=16, ring_count=10, radius=0.012,
                 location=head_point(0, -0.3, -0.004))
@@ -316,9 +316,15 @@ def catmull(pts, n):
     return out
 
 
+LOCK_LAYER = [0]
+
+
 def lock(name, path, widths, lifts, rows=8, thick=0.014):
-    """Flat hair clump following the skull: path = [(az, el), ...] control points, widths/lifts per control point."""
-    ctrl = [(az, el, w * K, lf * K) for (az, el), w, lf in zip(path, widths, lifts)]
+    """Flat hair clump following the skull: path = [(az, el), ...] control points, widths/lifts per control point.
+    Each lock sits on its own 0.7 mm layer so overlapping locks never share a surface (EL4CTEO qa_check z-fighting)."""
+    layer = 0.0007 * (LOCK_LAYER[0] % 9)
+    LOCK_LAYER[0] += 1
+    ctrl = [(az, el, w * K, lf * K + layer) for (az, el), w, lf in zip(path, widths, lifts)]
     thick *= K
     samples = catmull([tuple(c) for c in ctrl], rows)
     bm_ = bmesh.new()
@@ -770,6 +776,9 @@ active(body)
 arm.select_set(True)
 bpy.context.view_layer.objects.active = arm
 bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+with bpy.context.temp_override(object=body, active_object=body, selected_objects=[body], selected_editable_objects=[body]):
+    bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4)
+    bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
 for b in arm_data.bones:  # cloth/accessory bones deform their own meshes from here on
     if b.name.startswith(("poncho_", "scarf_")):
         b.use_deform = True
@@ -803,9 +812,10 @@ skin_manual(fringe, poncho_w)
 
 
 def skirt_w(p):
-    t = clamp((SKIRT_TOP - 0.06 - p.z) / (SKIRT_TOP - 0.06 - SKIRT_BOT)) ** 1.4
-    wl = 0.7 * t * clamp(0.5 + p.x / 0.17)
-    wr = 0.7 * t * clamp(0.5 - p.x / 0.17)
+    t = clamp((SKIRT_TOP - 0.05 - p.z) / (SKIRT_TOP - 0.05 - SKIRT_BOT)) ** 1.15
+    front = 1.0 if p.y < 0 else 0.8  # the front panel rides the forward thigh
+    wl = 0.88 * front * t * clamp(0.5 + p.x / 0.14)
+    wr = 0.88 * front * t * clamp(0.5 - p.x / 0.14)
     return {"pelvis": 1 - wl - wr, "thigh_l": wl, "thigh_r": wr}
 
 
@@ -926,19 +936,105 @@ def idle(f):
             "lowerarm_l": [fwd("lowerarm_l", 14)], "lowerarm_r": [fwd("lowerarm_r", 14)]}
 
 
+# Run: a solved gait (line-art-animation lib/gait.ts rules, ported to the 3D leg chain).
+#  1. The stance foot is planted: it slides back under the hip at exactly the ground speed, so moving the
+#     hero by STRIDE metres per cycle keeps it still on the ground (the engine reads STRIDE from the GLB).
+#  2. The swing foot follows a minimum-jerk path with an early heel kick and a high lift.
+#  3. The heel peels off before the swing (the foot pivots on the toe).
+#  4. Hip height is solved: compressed over the planted foot, highest in flight. No sine bobbing.
+GAIT = dict(N=20, duty=0.2, contact=0.56, lift=0.30, kick=0.10, compress=0.01, flight=0.025, reach=0.975,
+            heel=0.35, heel_deg=28.0, start=0.85)
+STRIDE = GAIT["contact"] / GAIT["duty"]  # ground metres per full cycle (two steps)
+STRIKE_CYCLE = (1.0 - GAIT["start"]) % 1.0  # clip cycle fraction where the left foot strikes (engine footstep timing)
+BALL = (0.085, -0.12)  # ball of the foot from the ankle (forward, down): the heel-off pivot
+
+
+def _min_jerk(x):
+    return x * x * x * (10 - 15 * x + 6 * x * x)
+
+
+def _leg(tag):
+    hip = arm_data.bones[f"thigh_{tag}"].head_local
+    knee = arm_data.bones[f"calf_{tag}"].head_local
+    ank = arm_data.bones[f"foot_{tag}"].head_local
+    return hip, (knee - hip).length, (ank - knee).length, ank.z
+
+
+def _foot(ph, ank_z):
+    """Ankle target (u = forward of the hip, z), world foot pitch (deg, + toe up), planted? ph = 0 at strike."""
+    d, c = GAIT["duty"], GAIT["contact"]
+    u0 = c / 2
+    if ph < d:  # stance: the ball of the foot is planted and slides back at exactly the ground speed
+        x = ph / d
+        a = math.radians(GAIT["heel_deg"]) * max(0.0, (x - (1 - GAIT["heel"])) / GAIT["heel"]) ** 1.5
+        ball_u, ball_z = u0 - c * x + BALL[0], ank_z + BALL[1]
+        bu, bz = -BALL[0], -BALL[1]  # ankle from the ball, rotated by the heel lift
+        return (ball_u + bu * math.cos(a) + bz * math.sin(a), ball_z - bu * math.sin(a) + bz * math.cos(a),
+                -math.degrees(a), True)
+    x = (ph - d) / (1 - d)  # swing: min-jerk forward, early heel kick, high lift
+    u = (u0 - c) + c * _min_jerk(x) - GAIT["kick"] * math.sin(math.pi * x) * (1 - x)
+    z = ank_z + GAIT["lift"] * math.sin(math.pi * min(1.0, x * 1.03)) ** 1.4 * (1 - 0.3 * x)
+    pitch = -GAIT["heel_deg"] * (1 - x) ** 3 + 14 * math.sin(math.pi * x) ** 2 * x
+    return u, z, pitch, False
+
+
+def _hip_curve(M=240):
+    """Hip height over one cycle (ph_l = i / M): lowest mid-stance, ballistic in flight, circularly smoothed."""
+    _, L1, L2, ank_z = _leg("l")
+    strike = ank_z + math.sqrt(max(0.0, (GAIT["reach"] * (L1 + L2)) ** 2 - (GAIT["contact"] / 2) ** 2))
+    h = [None] * M
+    for i in range(M):
+        for off in (0.0, 0.5):
+            ph = (i / M + off) % 1
+            if ph < GAIT["duty"]:
+                h[i] = strike - GAIT["compress"] * math.sin(math.pi * ph / GAIT["duty"])
+    known = [i for i in range(M) if h[i] is not None]
+    for k, i in enumerate(known):
+        j = known[(k + 1) % len(known)]
+        gap = (j - i) % M
+        for g in range(1, gap):
+            t = g / gap
+            h[(i + g) % M] = h[i] + (h[j] - h[i]) * t + 4 * GAIT["flight"] * t * (1 - t)
+    for _ in range(3):
+        h = [(h[i - 1] + 2 * h[i] + h[(i + 1) % M]) / 4 for i in range(M)]
+    return h
+
+
+HIP_H = None
+
+
+def _ik(du, dz, L1, L2):
+    """Planar two-bone IK, knee forward. Returns (thigh angle, knee flexion) in degrees from straight down."""
+    d = min(math.hypot(du, dz), L1 + L2 - 1e-4)
+    a = math.atan2(du, -dz)
+    b = math.acos(max(-1.0, min(1.0, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))))
+    g = math.acos(max(-1.0, min(1.0, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))))
+    return math.degrees(a + b), math.degrees(math.pi - g)
+
+
 def run(f):
-    p = 2 * math.pi * (f - 1) / 20
-    out = {"pelvis": [("loc", (0, 0, -0.022 * math.cos(2 * (p - 0.55)))), (Z, -7 * math.cos(p))],
+    global HIP_H
+    if HIP_H is None:
+        HIP_H = _hip_curve()
+    ph_l = ((f - 1) / GAIT["N"] + GAIT["start"]) % 1  # the loop seam sits in mid-flight, where motion is smooth
+    p = 2 * math.pi * ph_l
+    h = HIP_H[int(round(ph_l * len(HIP_H))) % len(HIP_H)]
+    yaw = -7 * math.cos(p)
+    rest_hip_z = arm_data.bones["thigh_l"].head_local.z
+    out = {"pelvis": [("loc", (0, 0, h - rest_hip_z)), (Z, yaw)],
            "spine_01": [fwd("spine_01", 9)], "spine_02": [(Z, 9 * math.cos(p)), fwd("spine_02", 3)],
            "head": [fwd("head", -7), (Z, -2 * math.cos(p))]}
-    for tag, ph in (("l", 0.0), ("r", math.pi)):
-        c, s = math.cos(p + ph), math.sin(p + ph)
-        knee = 12 + 70 * max(0.0, -s) ** 1.3 + 10 * max(0.0, s) ** 2
-        out[f"thigh_{tag}"] = [fwd(f"thigh_{tag}", 40 * c)]
-        out[f"calf_{tag}"] = [fwd(f"calf_{tag}", -knee)]
-        out[f"foot_{tag}"] = [fwd(f"foot_{tag}", 0.45 * knee - 18 * max(0.0, c) - 6)]
-        out[f"upperarm_{tag}"] = [fwd(f"upperarm_{tag}", -38 * c), side_raise(f"upperarm_{tag}", 10)]
-        out[f"lowerarm_{tag}"] = [fwd(f"lowerarm_{tag}", 62 + 14 * max(0.0, -c))]
+    for tag, off in (("l", 0.0), ("r", 0.5)):
+        hip, L1, L2, ank_z = _leg(tag)
+        u, z, pitch, _ = _foot((ph_l + off) % 1, ank_z)
+        u_hip = -hip.x * math.sin(math.radians(yaw))  # pelvis yaw swings the hip joint fore/aft
+        th, kn = _ik(u - u_hip, z - h, L1, L2)
+        out[f"thigh_{tag}"] = [fwd(f"thigh_{tag}", th)]
+        out[f"calf_{tag}"] = [fwd(f"calf_{tag}", -kn)]
+        out[f"foot_{tag}"] = [fwd(f"foot_{tag}", pitch - (th - kn))]
+        c = math.cos(p + 2 * math.pi * off)
+        out[f"upperarm_{tag}"] = [fwd(f"upperarm_{tag}", -40 * c), side_raise(f"upperarm_{tag}", 10)]
+        out[f"lowerarm_{tag}"] = [fwd(f"lowerarm_{tag}", 66 + 16 * max(0.0, -c))]
     return out
 
 
@@ -970,10 +1066,23 @@ def cheer(f):
 
 
 make_action("AN_Ollo_Idle", list(range(1, 62, 5)), idle)
-make_action("AN_Ollo_Run", list(range(1, 22)), run)
+make_action("AN_Ollo_Run", list(range(1, GAIT["N"] + 2)), run)
 make_action("AN_Ollo_Jump", list(range(1, 22, 5)), jump)
 make_action("AN_Ollo_Fall", list(range(1, 14, 2)), fall)
 make_action("AN_Ollo_Cheer", list(range(1, 32, 2)), cheer)
+from bpy_extras import anim_utils  # noqa: E402
+for act in (bpy.data.actions["AN_Ollo_Idle"], bpy.data.actions["AN_Ollo_Run"]):
+    for slot in act.slots:
+        cb = anim_utils.action_get_channelbag_for_slot(act, slot)
+        for fc in (cb.fcurves if cb else []):
+            if not any(m.type == "CYCLES" for m in fc.modifiers):
+                fc.modifiers.new("CYCLES")
+            for kp in fc.keyframe_points:
+                kp.handle_left_type = kp.handle_right_type = "AUTO_CLAMPED"
+            fc.update()
+arm["ollo_run_stride_m"] = round(STRIDE, 4)  # exported as node extras -> three.js userData (planted feet in game)
+arm["ollo_run_strike_cycle"] = round(STRIKE_CYCLE, 4)  # cycle fraction of the left foot strike (footstep SFX timing)
+print("run stride per cycle (m):", round(STRIDE, 4))
 pose({})
 arm.animation_data.action = None
 
@@ -993,7 +1102,8 @@ for o in meshes:
     o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=GLB, export_format="GLB", use_selection=True, export_apply=False, export_yup=True,
                           export_animations=True, export_animation_mode="ACTIONS", export_skins=True, export_def_bones=False,
-                          export_anim_slide_to_zero=True, export_force_sampling=True, export_cameras=False, export_lights=False)
+                          export_anim_slide_to_zero=True, export_force_sampling=True, export_cameras=False, export_lights=False,
+                          export_extras=True)
 print("exported", GLB, os.path.getsize(GLB), "bytes")
 # Working .blend for QA (EL4CTEO blender-asset-qa / rig_check / loop_check / stress_poses) and the UE FBX export.
 BLEND = os.path.join(OUT, "ollo.blend")

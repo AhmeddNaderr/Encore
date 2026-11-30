@@ -126,7 +126,6 @@ export async function createHeroGLB({ url = './assets/ollo.glb', rim = { color: 
     // Secondary motion on top of the clips.
     const swing = Math.sin(t * 11), flutter = Math.sin(t * 15);
     const lift = air ? clamp(-vy / 10) * 0.5 - clamp(vy / 10) * 0.2 : 0;
-    turn('ahoge', -0.15 * swing * (0.4 + run) - lift * 0.8, 0.12 * Math.sin(t * 7));
     turn('poncho_f', 0.28 * run + 0.05 * flutter * run - lift * 0.4, 0);
     turn('poncho_b', -0.18 * run - 0.04 * flutter * run + lift * 0.3, 0);
     turn('lantern', 0.35 * run + 0.22 * Math.sin(t * 8.5 + 1) * (0.4 + run) + lift * 0.4, 0.15 * Math.sin(t * 6.1));
@@ -159,5 +158,11 @@ export async function createHeroGLB({ url = './assets/ollo.glb', rim = { color: 
     halo.material.opacity = 0.42 + 0.08 * Math.sin(t * 9);
   }
 
-  return { group, update, materials, parts: { model, mixer, actions } };
+  // Gait data baked by blender/assets/ollo.py (glTF node extras): ground metres per run cycle and the cycle
+  // fraction of the left-foot strike. Advance the run phase by speed / stride and the stance foot stays planted.
+  let gait = {};
+  cached.scene.traverse((o) => { if (o.userData && o.userData.ollo_run_stride_m) gait = o.userData; });
+  const strideM = gait.ollo_run_stride_m || (2 * Math.PI) / 2.2;
+  const strikeCycle = gait.ollo_run_strike_cycle || 0;
+  return { group, update, materials, strideM, strikeCycle, parts: { model, mixer, actions } };
 }
