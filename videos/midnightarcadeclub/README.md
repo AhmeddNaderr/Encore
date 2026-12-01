@@ -5,7 +5,7 @@ outfit is your moveset, plus a 40-second trailer recorded from the real game.
 
 ## Downloads
 
-- [Trailer: 40 seconds, 1920x1080, 60 fps, H.264 + AAC](https://github.com/AhmeddNaderr/Encore/raw/refs/heads/main/past-midnight/trailer.mp4)
+- [Trailer: 40 seconds, 1920x1080, 60 fps, H.264 + AAC, 82 MB](https://github.com/AhmeddNaderr/Encore/raw/refs/heads/main/past-midnight/trailer.mp4)
 - [Stills: three 1920x1080 frames](../../past-midnight/stills)
 - [Playable source, recorder and run/record/deploy instructions](../../past-midnight)
 

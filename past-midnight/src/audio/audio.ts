@@ -59,15 +59,26 @@ export class AudioEngine {
     this.ctx = ctx;
     const c = ctx;
     this.master = c.createGain();
-    this.master.gain.value = 0.8;
+    this.master.gain.value = 0.76;
     this.comp = c.createDynamicsCompressor();
     this.comp.threshold.value = -14;
     this.comp.knee.value = 10;
     this.comp.ratio.value = 4;
     this.comp.attack.value = 0.004;
     this.comp.release.value = 0.18;
+    // a fast limiter after the glue compressor catches the big transients (boss hits, explosions)
+    const lim = c.createDynamicsCompressor();
+    lim.threshold.value = -3.5;
+    lim.knee.value = 0;
+    lim.ratio.value = 20;
+    lim.attack.value = 0.001;
+    lim.release.value = 0.09;
+    const trim = c.createGain();
+    trim.gain.value = 0.92;
     this.master.connect(this.comp);
-    this.comp.connect(c.destination);
+    this.comp.connect(lim);
+    lim.connect(trim);
+    trim.connect(c.destination);
 
     this.lp = c.createBiquadFilter();
     this.lp.type = "lowpass";

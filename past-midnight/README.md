@@ -10,7 +10,7 @@ reach the arcade before the doors close at midnight. Your outfit is your moveset
 
 | | |
 |---|---|
-| **Trailer** | [`trailer.mp4`](trailer.mp4): 40 s, 1920x1080, 60 fps, H.264 High + AAC, recorded from the real game |
+| **Trailer** | [`trailer.mp4`](trailer.mp4): 40 s, 1920x1080, 60 fps, H.264 High + AAC, 82 MB, recorded from the real game |
 | **Stills** | [`stills/`](stills): three 1920x1080 frames from the trailer |
 | **Playable** | this folder: `npm install && npm run dev` |
 
@@ -121,8 +121,9 @@ npx tsx record.ts --frames 600 --out out/first-10s.mp4
 npx tsx record.ts --encode-only --bitrate 20M
 ```
 
-`--encode-only` re-encodes from the intermediate capture in `out/` without recapturing. Set `CHROMIUM_PATH` to
-use a specific Chromium binary.
+`--encode-only` re-encodes from the intermediate capture in `out/` without recapturing. `--audio-only` re-renders
+the soundtrack from the deterministic run (about 20 seconds) and re-encodes, keeping the captured video. Set
+`CHROMIUM_PATH` to use a specific Chromium binary.
 
 ### Trailer beat sheet (40 s)
 

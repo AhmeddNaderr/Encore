@@ -78,6 +78,9 @@ the fennec.
 * The hit-time chromatic aberration was strong and long enough to smear the HUD. It now has lower gain, a cap and
   a faster decay.
 * The ARCADE blade sign cut through the wordmark's "H". It moved right of the wordmark.
+* The final mix clipped on nine samples (a boss bash, the finisher, the explosion). A fast limiter now sits after
+  the glue compressor, with a small gain trim. The soundtrack was re-rendered with `record.ts --audio-only`,
+  which replays the deterministic run without recapturing video: 0 clipped samples, -1.4 dBFS peak, -13 dBFS RMS.
 
 ## Verification
 
@@ -86,3 +89,7 @@ the fennec.
 * Kick onsets in the rendered soundtrack land on the 32-frame beat grid from the 3.2 s drop.
 * Keyboard smoke test (`npm run playtest`) at 1280x720: title, start, run, jump, swap, dash and pause menu, with no
   console errors and a crisp 2x integer canvas scale.
+* Final `trailer.mp4`: all 2400 frames decode without errors (`ffmpeg -v error -f null`); H.264 High@4.2, yuv420p,
+  BT.709-tagged, 1920x1080 at 60 fps, 40.000 s, 16.4 Mbps, AAC 48 kHz stereo, 82.1 MB. The audio onsets of the
+  landing drop (3.20 s) and the end-card sting (37.34 s) match their video frames (192 and 2240).
+  SHA-256: `62fa7df4c7e6460b540fdfb95531020d458b96d08f4babece46cb8e4de6e05bd`.

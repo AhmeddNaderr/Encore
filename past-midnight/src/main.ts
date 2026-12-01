@@ -275,6 +275,10 @@ async function boot() {
       while (world.frame < n) stepOnce();
       renderFrame();
     },
+    /** simulation only (no rendering): used to rebuild the audio event log quickly */
+    simTo(n: number) {
+      while (world.frame < n) stepOnce();
+    },
     readPixels(): Uint8Array {
       const gl = renderer.post.gl!;
       const px = new Uint8Array(out.width * out.height * 4);

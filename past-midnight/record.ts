@@ -8,6 +8,7 @@
 //
 //   npx tsx record.ts                       full pipeline (build, capture, audio, encode)
 //   npx tsx record.ts --encode-only         re-encode from out/ without recapturing
+//   npx tsx record.ts --audio-only          re-render the soundtrack (fast) and re-encode, keeping the video
 //   npx tsx record.ts --frames 600          capture only the first 10 s
 //   npx tsx record.ts --bitrate 16M --out trailer.mp4
 //
@@ -52,7 +53,7 @@ const MIME: Record<string, string> = {
   ".jpeg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".woff": "font/woff", ".json": "application/json", ".svg": "image/svg+xml",
 };
 
-async function capture() {
+async function capture(audioOnly = false) {
   if (!has("--no-build")) {
     console.log("> building");
     run("npx", ["vite", "build", "--logLevel", "warn"]);
@@ -60,7 +61,7 @@ async function capture() {
   const dist = path.join(ROOT, "dist");
 
   // ffmpeg #1: raw RGBA (bottom-up from readPixels) -> near-lossless intermediate
-  const ff = spawn("ffmpeg", [
+  const ff = spawn("ffmpeg", audioOnly ? ["-version"] : [
     "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${W}x${H}`, "-r", String(FPS), "-i", "-",
     "-vf", "vflip,scale=out_color_matrix=bt709:out_range=tv,format=yuv444p",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "6", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
@@ -136,11 +137,14 @@ async function capture() {
   await page.goto(`http://127.0.0.1:${port}/index.html?demo=1&record=1`);
   await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true, null, { timeout: 120000 });
 
-  console.log(`> capturing ${FRAMES} frames at ${W}x${H}@${FPS}`);
   const t0 = Date.now();
+  if (audioOnly) {
+    console.log(`> simulating ${FRAMES} frames for the audio event log (no video)`);
+    await page.evaluate((n) => (window as unknown as { __rec: { simTo(n: number): void } }).__rec.simTo(n), FRAMES);
+  } else console.log(`> capturing ${FRAMES} frames at ${W}x${H}@${FPS}`);
   // the page renders frame N+1 while frame N is still uploading (up to 3 in flight)
   const CHUNK = 60;
-  for (let f = 0; f < FRAMES; f += CHUNK) {
+  for (let f = 0; f < (audioOnly ? 0 : FRAMES); f += CHUNK) {
     const n = Math.min(CHUNK, FRAMES - f);
     await page.evaluate(async ([start, count]) => {
       const rec = (window as unknown as { __rec: { step(k: number): void; readPixels(): Uint8Array } }).__rec;
@@ -174,7 +178,7 @@ async function capture() {
   }, FRAMES / FPS);
 
   await browser.close();
-  ff.stdin.end();
+  if (!audioOnly) ff.stdin.end();
   await ffDone;
   server.close();
   console.log(`> captured ${frames} frames in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
@@ -200,7 +204,7 @@ function encode() {
 }
 
 (async () => {
-  if (!has("--encode-only")) await capture();
+  if (!has("--encode-only")) await capture(has("--audio-only"));
   encode();
   console.log("> done:", OUT);
 })().catch((e) => {
