@@ -1,7 +1,7 @@
 // The simulation. Deterministic: same seed + same inputs => same frames, sounds and score.
 // Rendering only reads this state.
 
-import { clamp, overlap, Rect } from "../core/math";
+import { clamp, noise1, overlap, Rect } from "../core/math";
 import { RNG } from "../core/rng";
 import { InputFrame, InputState } from "../core/input";
 import { Camera } from "./camera";
@@ -41,6 +41,7 @@ export class World {
   popups: Popup[] = [];
   afterimages: Afterimage[] = [];
   shines: { x: number; y: number; t: number }[] = [];
+  impacts: { x: number; y: number; t: number; size: number }[] = [];
   boss: Boss;
   events: GameEvent[] = [];
 
@@ -196,10 +197,24 @@ export class World {
     this.slowLeft = dur;
     this.slowRecover = recover;
   }
+  impact(x: number, y: number, size: number) {
+    this.impacts.push({ x, y, t: 0, size });
+  }
   shock(x: number, y: number, r0: number, r1: number, color: string, life: number, thick: number) {
     this.shockwaves.push({ x, y, r0, r1, color, life, t: 0, thick });
   }
   popup(x: number, y: number, text: string, color: string, big = false) {
+    // a fresh score popup nearby absorbs the new points instead of stacking another number
+    if (text.startsWith("+")) {
+      const near = this.popups.find((q) => q.text.startsWith("+") && q.t < 0.3 && Math.abs(q.x - x) < 70 && Math.abs(q.y - y) < 40);
+      if (near) {
+        near.text = `+${Number(near.text.slice(1)) + Number(text.slice(1))}`;
+        near.t = Math.min(near.t, 0.1);
+        near.big = near.big || big;
+        near.color = big ? color : near.color;
+        return;
+      }
+    }
     // stack above any fresh popup nearby so numbers never pile on top of each other
     let yy = y;
     for (let k = 0; k < 4; k++) {
@@ -278,6 +293,7 @@ export class World {
     this.particles.burst(14, { k: PK.Spark, x: e.x, y: cy, color: "#fff3b0", color2: "#ff2a2a", add: true, drag: 5 }, [80, 260], [0, Math.PI * 2], [0.15, 0.35]);
     this.particles.burst(5, { k: PK.Smoke, x: e.x, y: cy, color: "#3a2a55", drag: 2, size: 4 }, [10, 40], [0, Math.PI * 2], [0.4, 0.7]);
     this.shock(e.x, cy, 3, 24, "#ffffff", 0.22, 2);
+    this.impact(e.x, cy, how === "bash" ? 16 : 11);
   }
 
   hurtPlayer(srcX: number, reason = "hit") {
@@ -425,6 +441,8 @@ export class World {
     if (this.cleared >= 0) this.cleared += rdt;
     if (this.boss.hitFlash > 0) this.boss.hitFlash -= rdt;
     for (const e of this.enemies) if (e.dying > 0) e.dying--;
+    for (const im of this.impacts) im.t += rdt;
+    this.impacts = this.impacts.filter((im) => im.t < 0.12);
 
     if (this.hitstop > 0) {
       this.hitstop--;
@@ -516,6 +534,14 @@ export class World {
         if (pr.x < this.cam.x - 40 || pr.x > this.cam.x + VIEW_W + 40) continue;
         this.particles.spawn({ k: PK.Steam, x: pr.x + this.rng.range(-3, 3), y: pr.y - 14, vx: this.rng.range(-6, 10) + 6, vy: -this.rng.range(14, 30), life: this.rng.range(1.0, 1.8), size: this.rng.range(3, 6), color: "#5b4a80", drag: 0.6 });
       }
+    // rooftop neon buzz: crackle when a nearby sign drops out (same noise the renderer uses)
+    for (const rs of this.level.roofSigns) {
+      if (Math.abs(rs.x - this.player.cx) > 220) continue;
+      const th = 0.05 + this.chaos * 0.03;
+      const now = noise1(this.rtime * 7, rs.seed) < th;
+      const before = noise1((this.rtime - STEP) * 7, rs.seed) < th;
+      if (now && !before) this.sfx("buzz", { vol: 0.5 });
+    }
     // chaos: lightning
     if (this.chaos >= 1) {
       this.chaosT -= dt;
@@ -875,7 +901,7 @@ export class World {
     if (b.state === "stunned") dmg += 1;
     b.hp = Math.max(0, b.hp - dmg);
     b.iframes = 0.3;
-    b.hitFlash = 0.1;
+    b.hitFlash = 0.07;
     b.shake = 1;
     b.lastHitBy = how;
     this.comboAdd(1);
@@ -892,6 +918,7 @@ export class World {
     this.particles.burst(16, { k: PK.Spark, x: hx, y: hy, color: "#fff3b0", add: true, drag: 4 }, [80, 260], [0, Math.PI * 2], [0.15, 0.35]);
     this.particles.burst(8, { k: PK.Debris, x: hx, y: hy, color: "#c4161c", grav: 700, bounce: 0.4, size: 2 }, [60, 180], [Math.PI * 0.6, Math.PI * 1.4], [0.6, 1.0]);
     this.shock(hx, hy, 4, 36, "#ffffff", 0.25, 2);
+    this.impact(hx, hy, 20);
     void fc;
     // knock the player back off the cabinet
     p.dashT = 0;
@@ -915,6 +942,7 @@ export class World {
       this.events.push({ type: "lowpass", dur: 1.3 });
       this.music("victory");
       this.popup(p.cx, p.y - 30, "FINISH", "#ffffff", true);
+      this.showDialogue(2);
     }
     return true;
   }
@@ -1001,6 +1029,8 @@ export class World {
         if (p.phaseT > 0) {
           if (!l.credited) {
             l.credited = true;
+            if (this.time - this.lastPhasedPop < 0.8) continue;
+            this.lastPhasedPop = this.time;
             this.popup(p.cx, p.y - 16, "PHASED", "#b46bff", true);
             this.style = Math.min(100, this.style + 10);
             this.comboAdd(0.5);
@@ -1132,11 +1162,7 @@ export class World {
       this.phaseT = 0;
     }
     if (this.phase === "outro") {
-      // camera releases toward the arcade door once the dust settles
-      if (this.phaseT > 0.6) {
-        this.cam.lockX = null;
-        this.cam.maxX = A.arcadeX + A.arcadeW - VIEW_W + 30;
-      }
+      // the door is already in frame, so the camera stays put while the dust settles
       if (this.door.unlocked && p.cx >= A.doorX - 6 && p.onGround) {
         this.phase = "entering";
         this.phaseT = 0;

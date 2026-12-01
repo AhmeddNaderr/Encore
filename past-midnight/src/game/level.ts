@@ -10,6 +10,7 @@ export interface Ledge { x: number; y: number; w: number; kind: "ac" | "scaffold
 export interface Hidden { x: number; y: number; w: number }
 export interface LaserGate { x: number; y0: number; y1: number; mode: "always" | "beat"; offset: number; credited?: boolean }
 export interface Puddle { x: number; y: number; w: number }
+export interface RoofSign { x: number; y: number; text: string; color: string; seed: number }
 export interface Prop { kind: PropKind; x: number; y: number; seed: number; flip?: boolean }
 export type PropKind = "ac" | "antenna" | "dish" | "vent" | "tank" | "skylight" | "pipe" | "door" | "rail" | "chimney" | "crate" | "billboard";
 
@@ -32,6 +33,7 @@ export interface Level {
   hidden: Hidden[];
   lasers: LaserGate[];
   puddles: Puddle[];
+  roofSigns: RoofSign[];
   props: Prop[];
   spawns: SpawnDef[];
   triggers: Trigger[];
@@ -49,7 +51,7 @@ export const DIALOGUE = [
 
 class Builder {
   L: Level = {
-    buildings: [], blocks: [], ledges: [], hidden: [], lasers: [], puddles: [], props: [],
+    buildings: [], blocks: [], ledges: [], hidden: [], lasers: [], puddles: [], roofSigns: [], props: [],
     spawns: [], triggers: [], solids: [],
     arena: { x0: 0, camX: 0, floor: 0, bossX: 0, doorX: 0, arcadeX: 0, arcadeW: 0, arcadeTop: 0 }, length: 0, spawn: { x: 0, y: 0 },
   };
@@ -76,6 +78,11 @@ class Builder {
   }
   puddle(x: number, y: number, w: number) {
     this.L.puddles.push({ x, y, w });
+    return this;
+  }
+  /** big neon letters on a scaffold at the back of a roof (they light the scene) */
+  roofSign(x: number, y: number, text: string, color: string) {
+    this.L.roofSigns.push({ x, y, text, color, seed: this.seed++ * 7 });
     return this;
   }
   prop(kind: PropKind, x: number, y: number, flip = false) {
@@ -125,6 +132,8 @@ export function buildLevel(): Level {
     .trigger({ kind: "checkpoint", x: 0, y: 200 })
     .trigger({ kind: "dialogue", x: 136, line: 0 })
     .coins(334, 176, 4, 15, 18);
+  B.roofSign(150, 200, "24 HR", "#ff2a2a");
+  B.roofSign(560, 212, "DINER", "#ff3fa4");
   B.roof(392, 300, 212, 1)
     .prop("ac", 420, 212).prop("dish", 650, 212, true).prop("vent", 600, 212).puddle(560, 212, 40)
     .drone(500, 170, 4, 12)
@@ -133,6 +142,8 @@ export function buildLevel(): Level {
     .prop("chimney", 760, 206);
   B.coins(846, 140, 5, 18, 14);
   // ---------------------------------------------------------------- B: outfit showcase (bars 2-6)
+  B.roofSign(1200, 196, "LAUNDRY", "#3ff0ff");
+  B.roofSign(1470, 196, "OPEN", "#ffcc66");
   B.roof(968, 640, 196, 4)
     .prop("vent", 1000, 196).prop("ac", 1180, 196).puddle(1140, 196, 40).prop("crate", 1560, 196).prop("antenna", 1590, 196)
     .trigger({ kind: "checkpoint", x: 990, y: 196 })
@@ -142,6 +153,7 @@ export function buildLevel(): Level {
     .coins(1380, 180, 3, 14);
   // hidden platforms over the void (SHADES)
   B.hidden(1628, 186, 48).hidden(1708, 176, 48).hidden(1790, 186, 48);
+  B.roofSign(2120, 194, "VIDEO", "#ffcc66");
   B.roof(1866, 456, 194, 5)
     .prop("antenna", 1890, 194).prop("tank", 2260, 194).puddle(2020, 194, 46)
     .trigger({ kind: "checkpoint", x: 1890, y: 194 })
@@ -161,6 +173,7 @@ export function buildLevel(): Level {
     .coins(2640, 88, 4, 14)
     .drone(2760, 70, 3, 14);
   B.coins(2830, 84, 5, 18, 10);
+  B.roofSign(2990, 186, "MOTEL", "#ff3fa4");
   B.roof(2940, 410, 186, 7)
     .prop("skylight", 3210, 186).puddle(3120, 186, 38)
     .laser(3060, 96, 186, "beat", 0)
@@ -169,6 +182,7 @@ export function buildLevel(): Level {
     .bouncer(3290, 8)
     .trigger({ kind: "checkpoint", x: 2960, y: 186 });
   B.drone(3424, 160, 2, 14, 0.5);
+  B.roofSign(3700, 196, "ARCADE", "#3ff0ff");
   B.roof(3436, 400, 196, 0)
     .prop("ac", 3460, 196).prop("vent", 3780, 196).puddle(3700, 196, 44)
     .trigger({ kind: "chaos", x: 3450, level: 2 })
@@ -177,6 +191,7 @@ export function buildLevel(): Level {
     .sign(3730, 100, "VIDEO", C, 58)
     .coins(3760, 178, 3, 14);
   B.drone(3866, 166, 3, 14, 0.3);
+  B.roofSign(3930, 202, "->", "#ff2a2a");
   B.roof(3900, 236, 202, 1)
     .prop("antenna", 3920, 202).puddle(4080, 202, 40)
     .drone(4034, 156, 0, 10).drone(4066, 156, 0, 10, 1.3)

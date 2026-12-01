@@ -114,7 +114,7 @@ export class Hud {
   private drawTopBar(g: CanvasRenderingContext2D, W: World, t: number, k: number) {
     const dy = Math.round((1 - k) * -40);
     g.save();
-    g.translate(0, dy);
+    g.translate(0, dy + 3);
     // dark strip
     const gr = g.createLinearGradient(0, 0, 0, 36);
     gr.addColorStop(0, "rgba(6,3,12,0.92)");
@@ -123,7 +123,7 @@ export class Hud {
     g.fillStyle = gr;
     g.fillRect(0, 0, VIEW_W, 36);
     g.fillStyle = "rgba(6,3,12,0.55)";
-    g.fillRect(VIEW_W - 138, 36, 138, 24);
+    g.fillRect(VIEW_W - 146, 36, 146, 24);
     g.fillStyle = rgba(P.pink, 0.35);
     g.fillRect(0, 31, 150, 1);
     g.fillRect(VIEW_W - 150, 59, 150, 1);
@@ -131,7 +131,7 @@ export class Hud {
     const p = W.player;
     const glitch = p.swapT > 0.25;
     const por = this.art.portraits[p.outfit];
-    this.crtFrame(g, por, 6, 5, 24, 24);
+    this.crtFrame(g, por, 10, 5, 24, 24);
     if (glitch) {
       g.globalCompositeOperation = "lighter";
       g.globalAlpha = 0.6;
@@ -144,7 +144,7 @@ export class Hud {
       const full = i < p.hearts;
       const pop = !full && i === p.hearts && W.heartPop > 0 ? W.heartPop : 0;
       const bob = full ? Math.round(Math.sin(t * 5 + i * 0.6) * 0.6) : 0;
-      const hx = 36 + i * 11, hy = 5 + bob - Math.round(pop * 3);
+      const hx = 40 + i * 11, hy = 5 + bob - Math.round(pop * 3);
       if (pop > 0) {
         g.globalAlpha = 0.5 + 0.5 * Math.round(Math.sin(t * 60));
         g.drawImage(heartIcon(true), hx, hy);
@@ -153,12 +153,12 @@ export class Hud {
     }
     // coin count
     const cp = ease.outBack(1 - W.coinPop);
-    g.drawImage(coinFrame(Math.floor(t * 10)), 70, 5);
+    g.drawImage(coinFrame(Math.floor(t * 10)), 74, 5);
     const cs = `x${String(W.coinCount).padStart(3, "0")}`;
-    drawText(g, cs, 82, 6 - Math.round((1 - cp) * 2), W.coinPop > 0.5 ? "#fff3b0" : P.gold, { shadow: "#3a1d05" });
+    drawText(g, cs, 86, 6 - Math.round((1 - cp) * 2), W.coinPop > 0.5 ? "#fff3b0" : P.gold, { shadow: "#3a1d05" });
     // STYLE meter
-    drawMicro(g, "STYLE", 34, 19, P.pink, 1);
-    const bw = 76, bx = 55, by = 19;
+    drawMicro(g, "STYLE", 40, 19, P.pink, 1);
+    const bw = 76, bx = 61, by = 19;
     g.fillStyle = "#05020a";
     g.fillRect(bx - 1, by - 1, bw + 2, 7);
     g.fillStyle = "#1e1236";
@@ -182,7 +182,7 @@ export class Hud {
     const pulse = late ? 0.5 + 0.5 * Math.sin(t * 14) : 0;
     const on = late && pulse > 0.5 ? "#ff6a5a" : P.red;
     const off = "#2a0810";
-    let x = VIEW_W - 108;
+    let x = VIEW_W - 116;
     const y = 4;
     g.fillStyle = "rgba(20,4,8,0.85)";
     g.fillRect(x - 4, y - 2, 102, 20);
@@ -203,7 +203,7 @@ export class Hud {
     }
     drawText(g, "PM", x + 1, y + 7, on);
     // outfit icons
-    const ix0 = VIEW_W - 132;
+    const ix0 = VIEW_W - 140;
     for (let i = 0; i < 5; i++) {
       const info = OUTFITS[i];
       const active = p.outfit === i;
@@ -228,17 +228,26 @@ export class Hud {
   // ------------------------------------------------------------------ combo
   private drawCombo(g: CanvasRenderingContext2D, W: World, t: number) {
     const m = W.mult;
-    const x = VIEW_W - 10, y = 84;
+    const x = VIEW_W - 16, y = 88;
     if (m < 2 && W.comboDrop <= 0) return;
     if (m >= 2) {
       const pop = W.comboPop;
       const scaleK = 1 + ease.outElastic(1 - pop) * 0 + pop * 0.9;
-      const s = Math.max(2, Math.round(3 * scaleK));
+      const s = Math.min(4, Math.max(2, Math.round(3 * scaleK)));
       const shake = pop > 0 ? Math.round((hash1(Math.floor(t * 60)) - 0.5) * pop * 8) : 0;
       const shakeY = pop > 0 ? Math.round((hash1(Math.floor(t * 60) + 9) - 0.5) * pop * 6) : 0;
       const col = m >= 10 ? (Math.floor(t * 16) % 2 ? "#ffffff" : P.pink) : m >= 7 ? P.pink : m >= 4 ? "#ff8a5a" : P.yellow;
       const txt = `x${m}`;
       const w = textWidth(txt, s);
+      if (pop > 0) {
+        g.globalCompositeOperation = "lighter";
+        g.strokeStyle = rgba(col, pop * 0.8);
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(x - w / 2, y + 4 * s, 6 + (1 - pop) * 26, 0, Math.PI * 2);
+        g.stroke();
+        g.globalCompositeOperation = "source-over";
+      }
       drawMicro(g, "COMBO", x - 1, y - 9 + shakeY, m >= 10 ? P.pink : "#c9b8ff", 1, "right");
       drawText(g, txt, x - w + shake, y + shakeY, col, { scale: s, outline: "#0b0614", shadow: "#5a0a30", shadowOffset: 1 });
       // window bar
@@ -336,8 +345,9 @@ export class Hud {
     const T = c.t;
     const inK = ease.outBack(clamp(T / 0.18, 0, 1));
     const outK = ease.inBack(clamp((T - 0.78) / 0.27, 0, 1));
-    const cx = VIEW_W / 2 + (1 - inK) * -260 + outK * 300;
-    const cy = 82;
+    const boss = W.phase === "boss" || W.phase === "outro";
+    const cx = (boss ? 168 : VIEW_W / 2) + (1 - inK) * -260 + outK * 300;
+    const cy = boss ? 104 : 82;
     // streak band
     g.globalCompositeOperation = "lighter";
     const bandA = (1 - outK) * clamp(T / 0.1, 0, 1);
@@ -384,7 +394,7 @@ export class Hud {
 
   private drawCleared(g: CanvasRenderingContext2D, W: World) {
     const T = W.cleared;
-    if (T < 0 || T > 2.6) return;
+    if (T < 0 || T > 1.9) return;
     if (!this.stampCv) {
       const s = 4, text = "CLEARED";
       const w = textWidth(text, s);
@@ -407,10 +417,10 @@ export class Hud {
     const c = this.stampCv;
     const k = ease.outBack(clamp(T / 0.22, 0, 1));
     const sc = 1 + (1 - k) * 1.8;
-    const out = ease.inCubic(clamp((T - 2.1) / 0.5, 0, 1));
+    const out = ease.inCubic(clamp((T - 1.5) / 0.4, 0, 1));
     g.save();
     g.globalAlpha = clamp(T / 0.08, 0, 1) * (1 - out);
-    g.translate(VIEW_W / 2, 92);
+    g.translate(150, 78);
     g.rotate(-0.14);
     g.scale(sc, sc);
     g.imageSmoothingEnabled = false;
@@ -451,19 +461,21 @@ export class Hud {
     // tagline
     if (T > 1.9 || mode === "play") {
       const tg = maskPx(this.art.tagline, 110, ink);
-      g.globalAlpha = clamp((T - 1.9) / 0.2, 0, 1) || (mode === "play" ? 1 : 0);
-      g.drawImage(tg, Math.round((VIEW_W - tg.width) / 2), 198);
+      g.globalAlpha = mode === "play" ? 1 : clamp((T - 1.9) / 0.2, 0, 1);
+      g.drawImage(tg, Math.round((VIEW_W - tg.width) / 2), mode === "play" ? 186 : 198);
       g.globalAlpha = 1;
     }
-    // the fennec runs along the bottom of the card
-    const fx = -30 + T * 190;
+    // the fennec runs along the bottom of the card (loops on the playable title screen)
+    const loopT = mode === "play" ? T % 4.5 : T;
+    const fx = -30 + loopT * 190;
     if (fx < VIEW_W + 30) {
-      const fr = fennecFrame(Outfit.Leather, "run", Math.floor(T * 14));
+      const outfit = (mode === "play" ? Math.floor(T / 4.5) % 5 : Outfit.Leather) as Outfit;
+      const fr = fennecFrame(outfit, "run", Math.floor(T * 14));
       g.drawImage(fr, Math.round(fx - SPR_OX), Math.round(256 - SPR_OY));
     }
     if (mode === "play") {
-      if (Math.floor(t * 2) % 2 === 0) drawText(g, "PRESS SPACE TO RUN", VIEW_W / 2, 118, ink, { align: "center" });
-      drawMicro(g, "MOVE ARROWS/WASD  JUMP SPACE  DASH SHIFT  POWER E  OUTFITS 1-5", VIEW_W / 2, 236, ink, 1, "center");
+      drawMicro(g, "MOVE ARROWS/WASD   JUMP SPACE   DASH SHIFT   POWER E   OUTFITS 1-5   PAUSE P", VIEW_W / 2, 12, ink, 1, "center");
+      if (Math.floor(t * 2) % 2 === 0) drawText(g, "PRESS SPACE TO RUN", VIEW_W / 2, 220, ink, { align: "center" });
       drawMicro(g, "CONCEPT / UNOFFICIAL. NOT AFFILIATED WITH MIDNIGHT ARCADE CLUB.", VIEW_W / 2, 262, "#5a1008", 1, "center");
     }
     void W;
@@ -480,53 +492,63 @@ export class Hud {
     const ink = "#1a0508";
     const k = (d: number, dur = 0.3) => ease.outBack(clamp((T - d) / dur, 0, 1));
     const a = (d: number) => clamp((T - d) / 0.15, 0, 1);
-    // title
-    const s = 3;
+    // big title
+    const s = 4;
     const title = "PAST MIDNIGHT.";
     const tw = textWidth(title, s);
-    g.globalAlpha = a(0.15);
-    drawText(g, title, Math.round((VIEW_W - tw) / 2), Math.round(22 - (1 - k(0.15)) * 14), ink, { scale: s });
+    g.globalAlpha = a(0.12);
+    drawText(g, title, Math.round((VIEW_W - tw) / 2), Math.round(18 - (1 - k(0.12)) * 14), ink, { scale: s });
     g.globalAlpha = 1;
-    // the REGULAR 03 bust in a CRT frame + the fennec, posed
+    // the collection's REGULAR 03 bust in a CRT frame
     const nft = this.art.nftPxBig[1] ?? this.art.nftPxBig[0];
     if (nft) {
-      g.globalAlpha = a(0.35);
-      const nx = 70, ny = Math.round(62 + (1 - k(0.35)) * 20);
-      this.crtFrame(g, nft, nx, ny, 64, 64, "#1a0508");
-      drawMicro(g, "REGULAR 03", nx + 32, ny + 70, ink, 1, "center");
+      g.globalAlpha = a(0.3);
+      const nx = 40, ny = Math.round(70 + (1 - k(0.3)) * 18);
+      this.crtFrame(g, nft, nx, ny, 72, 72, ink);
+      drawMicro(g, "REGULAR 03", nx + 36, ny + 78, ink, 1, "center");
       g.globalAlpha = 1;
     }
-    const fr = fennecFrame((Math.floor(T * 1.25) % 5) as Outfit, "idle", Math.floor(T * 5));
-    g.globalAlpha = a(0.5);
-    g.drawImage(fr, 168 - SPR_OX, 130 - SPR_OY);
+    // the fennec at 2x, trying on every outfit
+    const o = Math.floor(Math.max(0, T - 0.4) / 0.5) % 5;
+    const fr = fennecFrame(o as Outfit, "idle", Math.floor(T * 5));
+    g.globalAlpha = a(0.4);
+    const fx = 160, fy = 168;
+    if ((T - 0.4) % 0.5 < 0.06 && T > 0.45) g.drawImage(this.glowFor(OUTFITS[o].color), fx - 40, fy - 96);
+    g.drawImage(fr, fx - SPR_OX * 2, fy - SPR_OY * 2, fr.width * 2, fr.height * 2);
+    drawMicro(g, OUTFITS[o].name, fx, fy + 6, ink, 1, "center");
     g.globalAlpha = 1;
     // copy
+    const cx = 222;
     const lines: [string, number, number][] = [
-      ["A game concept for", 74, 0.55],
-      ["Midnight Arcade Club,", 88, 0.6],
-      ["by Encore Studio", 102, 0.65],
+      ["A game concept for", 78, 0.5],
+      ["Midnight Arcade Club,", 92, 0.56],
+      ["by Encore Studio", 106, 0.62],
     ];
     for (const [txt, y, d] of lines) {
       g.globalAlpha = a(d);
-      drawText(g, txt, 204, Math.round(y + (1 - k(d)) * 8), ink);
+      drawText(g, txt, cx, Math.round(y + (1 - k(d)) * 8), ink);
     }
-    g.globalAlpha = a(0.85);
+    g.globalAlpha = a(0.8);
     g.fillStyle = ink;
-    g.fillRect(204, 120, 210, 2);
-    drawText(g, "3,333 fennecs.", 204, 130, ink);
-    drawText(g, "Coming to Robinhood.", 204, 144, ink);
-    g.globalAlpha = a(1.05);
-    const tg = maskPx(this.art.tagline, 120, ink);
-    g.drawImage(tg, 204, 168);
+    g.fillRect(cx, 122, 226, 2);
+    drawText(g, "3,333 fennecs.", cx, 132, ink);
+    drawText(g, "Coming to Robinhood.", cx, 146, ink);
+    g.globalAlpha = a(0.95);
+    const tg = maskPx(this.art.tagline, 132, ink);
+    g.drawImage(tg, cx, 166);
     if (mode === "play") {
       g.globalAlpha = a(0.9);
-      drawText(g, `SCORE ${W.score}`, 70, 200, ink);
-      drawText(g, `MAX COMBO x${W.maxMult}`, 70, 214, ink);
-      if (Math.floor(t * 2) % 2 === 0) drawText(g, "PRESS R TO RUN IT BACK", VIEW_W / 2, 232, ink, { align: "center" });
+      drawText(g, `SCORE ${W.score}   MAX COMBO x${W.maxMult}`, VIEW_W / 2, 210, ink, { align: "center" });
+      if (Math.floor(t * 2) % 2 === 0) drawText(g, "PRESS R TO RUN IT BACK", VIEW_W / 2, 224, ink, { align: "center" });
     }
-    g.globalAlpha = a(1.2);
-    drawMicro(g, "CONCEPT / UNOFFICIAL. NOT AFFILIATED WITH OR ENDORSED BY MIDNIGHT ARCADE CLUB.", VIEW_W / 2, 252, "#5a1008", 1, "center");
-    drawMicro(g, "FENNEC ART AND BRAND: MIDNIGHT ARCADE CLUB (@MIDNIGHTARCADEC)", VIEW_W / 2, 260, "#5a1008", 1, "center");
+    // disclaimer
+    g.globalAlpha = a(1.1);
+    g.fillStyle = "rgba(26,5,8,0.12)";
+    g.fillRect(28, 240, VIEW_W - 56, 22);
+    g.fillStyle = ink;
+    g.fillRect(28, 240, VIEW_W - 56, 1);
+    drawMicro(g, "CONCEPT / UNOFFICIAL. NOT AFFILIATED WITH OR ENDORSED BY MIDNIGHT ARCADE CLUB.", VIEW_W / 2, 245, ink, 1, "center");
+    drawMicro(g, "FENNEC ART AND BRAND BELONG TO MIDNIGHT ARCADE CLUB (@MIDNIGHTARCADEC).", VIEW_W / 2, 253, "#4a0a08", 1, "center");
     g.globalAlpha = 1;
     // white flash fading out over the card
     const fl = 1 - clamp(T / 0.45, 0, 1);
@@ -534,6 +556,25 @@ export class Hud {
       g.fillStyle = rgba("#ffffff", ease.inQuad(fl));
       g.fillRect(0, 0, VIEW_W, VIEW_H);
     }
+  }
+
+  private glowCache = new Map<string, HTMLCanvasElement>();
+  private glowFor(color: string): HTMLCanvasElement {
+    let c = this.glowCache.get(color);
+    if (!c) {
+      c = document.createElement("canvas");
+      c.width = 80;
+      c.height = 100;
+      const g = c.getContext("2d")!;
+      const gr = g.createRadialGradient(40, 50, 0, 40, 50, 46);
+      gr.addColorStop(0, rgba("#ffffff", 0.9));
+      gr.addColorStop(0.4, rgba(color, 0.5));
+      gr.addColorStop(1, rgba(color, 0));
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 80, 100);
+      this.glowCache.set(color, c);
+    }
+    return c;
   }
 
   private drawTimeUp(g: CanvasRenderingContext2D, W: World, t: number) {

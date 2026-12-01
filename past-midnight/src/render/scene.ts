@@ -10,7 +10,7 @@ import { PK } from "../game/particles";
 import type { Art } from "./art";
 import { maskPx, neonMask } from "./art";
 import type { City } from "./background";
-import { drawText, textWidth } from "./font";
+import { drawNeonText, drawText, textWidth } from "./font";
 import { P, rgba } from "./palette";
 import {
   bouncerFrame, coinFrame, droneFrame, fennecFrame, fennecSilhouette, hotCoinFrame, SPR_H, SPR_OX, SPR_OY, SPR_W,
@@ -370,6 +370,7 @@ export class SceneRenderer {
       g.fillStyle = "#1a0f2e";
       g.fillRect(bl.x, bl.y, bl.w, bl.h);
     }
+    this.drawRoofSigns(g, t);
     // props
     for (const p of L.props) {
       if (p.x < vx0 - 40 || p.x > vx1 + 40) continue;
@@ -466,6 +467,53 @@ export class SceneRenderer {
       g.globalCompositeOperation = "lighter";
       g.drawImage(this.city.glowSprite("#ffcc66", 60, 0.35 * open), dx - 60, A.floor - 60);
       g.globalCompositeOperation = "source-over";
+    }
+  }
+
+  private drawRoofSigns(g: CanvasRenderingContext2D, t: number) {
+    const W = this.W;
+    for (const s of W.level.roofSigns) {
+      const scale = 2;
+      const tw = textWidth(s.text, scale);
+      const x0 = Math.round(s.x - tw / 2);
+      if (x0 > W.cam.x + VIEW_W + 40 || x0 + tw < W.cam.x - 40) continue;
+      const base = s.y, scaffH = 42, ly = base - scaffH - 16;
+      // buzz: mostly lit; one letter stutters; rare full blackouts
+      const fl = noise1(t * 7, s.seed);
+      const black = fl < 0.05 + W.chaos * 0.03;
+      const badIdx = Math.floor(hash1(s.seed) * s.text.length);
+      const off = (i: number) => black || (i === badIdx && noise1(t * 16, s.seed + 9) < 0.35);
+      // light: glow behind the letters + a coloured pool on the wet roof
+      if (!black) {
+        g.globalCompositeOperation = "lighter";
+        const R = Math.round(tw / 2 + 26);
+        g.drawImage(this.city.glowSprite(s.color, R, 0.26), Math.round(s.x - R), Math.round(ly + 8 - R));
+        g.drawImage(this.city.glowSprite(s.color, R, 0.35), Math.round(s.x - R), base - 9, R * 2, 18);
+        g.globalCompositeOperation = "source-over";
+      }
+      // scaffold
+      g.fillStyle = "#1c1430";
+      g.fillRect(x0 - 3, base - scaffH, tw + 6, 1);
+      g.fillRect(x0 - 3, base - 2, tw + 6, 1);
+      for (let x = x0 - 3; x <= x0 + tw + 3; x += 12) {
+        g.fillRect(x, base - scaffH, 1, scaffH);
+        for (let seg = 0; seg < 3; seg++) {
+          const y0 = base - scaffH + seg * 14;
+          for (let k = 0; k < 12 && x + k <= x0 + tw + 3; k += 1) g.fillRect(x + k, y0 + Math.round((seg % 2 ? 12 - k : k) * (13 / 12)), 1, 1);
+        }
+      }
+      g.fillRect(x0 - 3, base - scaffH + 14, tw + 6, 1);
+      g.fillRect(x0 - 3, base - scaffH + 28, tw + 6, 1);
+      g.fillStyle = "#3a2c5a";
+      g.fillRect(x0 - 3, base - scaffH, tw + 6, 1);
+      // tube letters (dark backing first so off letters still read as tubes)
+      g.fillStyle = "rgba(8,4,16,0.65)";
+      g.fillRect(x0 - 2, ly - 2, tw + 4, 20);
+      drawNeonText(g, s.text, x0, ly, s.color, "#fff4f8", scale, off);
+      if (!black && Math.floor(t * 9 + s.seed) % 23 === 0) {
+        g.fillStyle = "#fff3b0";
+        g.fillRect(x0 + Math.floor(hash1(Math.floor(t * 9)) * tw), ly + 15, 1, 2);
+      }
     }
   }
 
@@ -633,11 +681,9 @@ export class SceneRenderer {
     // coin mouth glow when firing
     if (b.state === "barrage") g.drawImage(this.city.glowSprite("#ffd34d", 16, 0.6), x + 31 - 16, y + 139 - 16);
     if (b.hitFlash > 0) {
-      g.globalAlpha = 0.85;
-      g.globalCompositeOperation = "lighter";
-      g.fillStyle = "#ffffff";
-      g.fillRect(x + 4, y, BOSS_W - 8, BOSS_H);
-      g.globalCompositeOperation = "source-over";
+      // white hit-flash in the cabinet's own silhouette
+      g.globalAlpha = Math.min(1, b.hitFlash / 0.06) * 0.75;
+      g.drawImage(this.whiten(this.cabinet), x, y);
       g.globalAlpha = 1;
     }
     // laser curtain
@@ -798,6 +844,10 @@ export class SceneRenderer {
         if (e.dir < 0) g.scale(-1, 1);
         g.drawImage(white ? this.whiten(f) : f, -14, -30);
         g.restore();
+        if (e.alert > 0.5 && e.stun <= 0 && !white) {
+          const bob = Math.round(Math.sin(t * 10) * 1);
+          drawText(g, "!", x - 3, y - 42 + bob, "#ff3fa4", { outline: "#0b0614" });
+        }
         if (e.stun > 0) this.stunStars(g, x, y - 34, t);
       }
     }
@@ -1031,6 +1081,22 @@ export class SceneRenderer {
       g.arc(Math.round(s.x), Math.round(s.y), r, 0, Math.PI * 2);
       g.stroke();
     }
+    for (const st of W.impacts) {
+      const k = st.t / 0.12;
+      if (k >= 1) continue;
+      const r = Math.round(4 + st.size * (1 - k) * 0.8 + st.size * 0.4);
+      g.fillStyle = rgba("#ffffff", 1 - k * 0.7);
+      g.fillRect(Math.round(st.x - r), Math.round(st.y), r * 2 + 1, 1);
+      g.fillRect(Math.round(st.x), Math.round(st.y - r), 1, r * 2 + 1);
+      const d = Math.round(r * 0.55);
+      for (let q = 1; q <= d; q++) {
+        g.fillRect(Math.round(st.x + q), Math.round(st.y + q), 1, 1);
+        g.fillRect(Math.round(st.x - q), Math.round(st.y + q), 1, 1);
+        g.fillRect(Math.round(st.x + q), Math.round(st.y - q), 1, 1);
+        g.fillRect(Math.round(st.x - q), Math.round(st.y - q), 1, 1);
+      }
+      g.drawImage(this.city.glowSprite("#ffffff", r + 6, 0.6 * (1 - k)), Math.round(st.x - r - 6), Math.round(st.y - r - 6));
+    }
     for (const s of W.shines) {
       const k = s.t / 0.6;
       g.drawImage(this.city.glowSprite("#ff3fa4", 120, 0.5 * (1 - k)), Math.round(s.x) - 120, Math.round(s.y) - 120);
@@ -1069,8 +1135,10 @@ export class SceneRenderer {
       const a = k > 0.75 ? 1 - (k - 0.75) / 0.25 : 1;
       const scale = p.big ? (sIn > 1.05 ? 2 : 1 + Math.round(sIn)) : 1;
       const w = textWidth(p.text, scale);
+      // keep every popup fully on screen
+      const cx = clamp(p.x - w / 2, this.W.cam.x + 6, this.W.cam.x + VIEW_W - 6 - w);
       g.globalAlpha = a;
-      drawText(g, p.text, Math.round(p.x - w / 2), Math.round(p.y - rise - 4 * scale), p.color, { scale, outline: "#0b0614" });
+      drawText(g, p.text, Math.round(cx), Math.round(p.y - rise - 4 * scale), p.color, { scale, outline: "#0b0614" });
       g.globalAlpha = 1;
     }
   }

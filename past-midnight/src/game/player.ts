@@ -195,6 +195,8 @@ export class Player {
       }
       if (W.rng.chance(0.7))
         W.particles.spawn({ k: PK.Spark, x: this.cx - this.facing * 4, y: this.cy + W.rng.range(-6, 6), vx: -this.dashDX * 0.15, vy: W.rng.range(-20, 20), life: 0.25, color: OUTFITS[this.outfit].color, add: true, drag: 4 });
+      // speed lines streaking past
+      W.particles.spawn({ k: PK.Line, x: this.cx + W.rng.range(-30, 60) * this.facing, y: this.cy + W.rng.range(-26, 22), vx: -this.dashDX * 1.6, vy: -this.dashDY * 1.6, life: 0.12, color: "#e9e0ff", add: true });
       if (this.dashT <= 0) {
         this.vx *= PHYS.dashCarry;
         this.vy = this.dashDY < 0 ? this.dashDY * 0.35 : this.dashDY * PHYS.dashCarry;
@@ -274,7 +276,6 @@ export class Player {
       W.slowmo(POWER.revealWorldScale, POWER.revealDuration, 0.25);
       W.shock(this.cx, this.cy, 4, 260, "#3ff0ff", 0.6, 1);
       W.flash("#3ff0ff", 0.08, 0.18);
-      W.popup(this.cx, this.y - 16, "REVEAL", "#3ff0ff", true);
     }
     if (o === Outfit.Mask && inp.pressed("power") && this.phaseCool <= 0) {
       this.phaseT = POWER.phaseDuration;

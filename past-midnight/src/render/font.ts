@@ -128,6 +128,29 @@ export function drawText(ctx: CanvasRenderingContext2D, s: string, x: number, y:
   ctx.globalAlpha = prevAlpha;
 }
 
+/** Neon-tube lettering: each glyph pixel becomes a scale x scale block with a hot core pixel.
+ *  `off(i)` returns true for letters that are flickered out (drawn as dead dark tubes). */
+export function drawNeonText(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, color: string, core: string, scale = 2, off?: (i: number) => boolean) {
+  x = Math.round(x);
+  y = Math.round(y);
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    if (code < FIRST || code > LAST || code === 32) continue;
+    const g = glyphs[code - FIRST];
+    const dead = off ? off(i) : false;
+    for (let p = 0; p < 64; p++) {
+      if (!g[p]) continue;
+      const px = x + (i * 7 + (p & 7)) * scale, py = y + (p >> 3) * scale;
+      ctx.fillStyle = dead ? "#2a1838" : color;
+      ctx.fillRect(px, py, scale, scale);
+      if (!dead && scale >= 2) {
+        ctx.fillStyle = core;
+        ctx.fillRect(px, py, 1, 1);
+      }
+    }
+  }
+}
+
 // ---------------------------------------------------------------- 3x5 micro font
 const MICRO: Record<string, string> = {
   "0": "111101101101111", "1": "010110010010111", "2": "111001111100111", "3": "111001011001111",
@@ -142,6 +165,7 @@ const MICRO: Record<string, string> = {
   "+": "000010111010000", "-": "000000111000000", x: "000101010101000", ":": "000010000010000",
   ".": "000000000000010", "!": "010010010000010", "/": "001001010100100", "%": "101001010100101",
   "?": "110001010000010", "'": "010010000000000", ",": "000000000010100", " ": "000000000000000",
+  "@": "010101111100011", "(": "010100100100010", ")": "010001001001010", "&": "010101010101011", "#": "101111101111101",
 };
 
 export function microWidth(s: string, scale = 1) {

@@ -580,6 +580,11 @@ export class AudioEngine {
         this.osc("sawtooth", 1400, 180, t, 0.5, 0.16 * v, S);
         this.noiseHit(t, 1.2, 0.1 * v, S, "bandpass", 2000, 1600, 4, 0.02);
         break;
+      case "buzz":
+        this.osc("sawtooth", 120, 118, t, 0.18, 0.05 * v, S, 0.005);
+        this.osc("square", 60, 60, t, 0.12, 0.04 * v, S, 0.005);
+        for (let k = 0; k < 4; k++) this.noiseHit(t + k * 0.035, 0.015, 0.12 * v, S, "highpass", 4500, 4500, 1);
+        break;
       case "tink":
         this.osc("square", 2200, 2100, t, 0.04, 0.05 * v, S);
         break;

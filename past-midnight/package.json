@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "sim": "tsx scripts/sim.ts",
-    "shots": "tsx scripts/shots.ts",
+    "shot": "tsx scripts/shot.ts",
+    "playtest": "tsx scripts/playtest.ts",
     "record": "tsx record.ts"
   },
   "devDependencies": {

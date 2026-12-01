@@ -23,7 +23,7 @@ export class Renderer {
   power = { x: 1, y: 1 };
   glitch = 0;
 
-  constructor(out: HTMLCanvasElement, private W: World, art: Art, preserve: boolean) {
+  constructor(out: HTMLCanvasElement, private W: World, private art: Art, preserve: boolean) {
     this.worldCv.width = VIEW_W + MARGIN * 2;
     this.worldCv.height = VIEW_H + MARGIN * 2;
     this.hudCv.width = VIEW_W;
@@ -40,7 +40,7 @@ export class Renderer {
 
   setWorld(W: World) {
     this.W = W;
-    this.scene = new SceneRenderer(W, (this.scene as unknown as { art: Art }).art, this.city);
+    this.scene = new SceneRenderer(W, this.art, this.city);
   }
 
   render(mode: "demo" | "play", titleT: number) {
