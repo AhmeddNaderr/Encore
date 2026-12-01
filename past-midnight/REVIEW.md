@@ -64,6 +64,21 @@ the fennec.
 * On the playable title screen, the controls moved to the top strip and the prompt sits clear of the running
   fennec, which now loops through all five outfits.
 
+## Final review (trailer v2 and still candidates)
+
+* THE HOUSE's title card lingered over the first PHASE card. It is now 1.3 s instead of 1.9 s.
+* The MOTEL sign's buzzing T went fully dark often enough to read "MO EL" in stills. Unlit tubes now keep a faint
+  glass colour, and the buzz happens about half as often.
+* Two popups clamped to the same screen edge could still overlap, because clamping happened after stacking.
+  Popups are now clamped when created, then stacked.
+* In the arena the COMBO counter sat on top of the arcade's neon wordmark. It moves to the open left side during
+  the fight and hides during the walk-in.
+* The boss hit flash was still a white block (the cabinet is a box). The cabinet now overexposes additively and
+  keeps its face screen and INSERT COIN visible.
+* The hit-time chromatic aberration was strong and long enough to smear the HUD. It now has lower gain, a cap and
+  a faster decay.
+* The ARCADE blade sign cut through the wordmark's "H". It moved right of the wordmark.
+
 ## Verification
 
 * `npm run sim` and the browser recorder produce the identical run: 18 kills, x10 max combo, 0 damage, 0 falls,

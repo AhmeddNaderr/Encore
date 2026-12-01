@@ -215,6 +215,9 @@ export class World {
         return;
       }
     }
+    // clamp into the view first, so popups near the edge stack instead of colliding there
+    const half = (text.length * 7 * (big ? 2 : 1)) / 2;
+    x = clamp(x, this.cam.x + 6 + half, this.cam.x + VIEW_W - 6 - half);
     // stack above any fresh popup nearby so numbers never pile on top of each other
     let yy = y;
     for (let k = 0; k < 4; k++) {
@@ -420,7 +423,7 @@ export class World {
     // real-time presentation timers
     this.cam.updateFx(rdt);
     this.flashT = Math.max(0, this.flashT - rdt);
-    this.ab = Math.max(0, this.ab - rdt * 4.5);
+    this.ab = Math.max(0, this.ab - rdt * 7);
     this.comboPop = Math.max(0, this.comboPop - rdt * 3.5);
     this.comboDrop = Math.max(0, this.comboDrop - rdt * 1.8);
     this.comboMaxFlash = Math.max(0, this.comboMaxFlash - rdt * 0.8);

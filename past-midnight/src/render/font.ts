@@ -128,6 +128,20 @@ export function drawText(ctx: CanvasRenderingContext2D, s: string, x: number, y:
   ctx.globalAlpha = prevAlpha;
 }
 
+const deadCache = new Map<string, string>();
+/** an unlit neon tube still shows its glass colour faintly, so the word stays legible */
+function deadColor(color: string): string {
+  let d = deadCache.get(color);
+  if (!d) {
+    const n = parseInt(color.slice(1), 16);
+    const mix = (v: number, b: number) => Math.round(v * 0.32 + b * 0.68);
+    const r = mix((n >> 16) & 255, 0x24), g = mix((n >> 8) & 255, 0x16), b = mix(n & 255, 0x3e);
+    d = "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+    deadCache.set(color, d);
+  }
+  return d;
+}
+
 /** Neon-tube lettering: each glyph pixel becomes a scale x scale block with a hot core pixel.
  *  `off(i)` returns true for letters that are flickered out (drawn as dead dark tubes). */
 export function drawNeonText(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, color: string, core: string, scale = 2, off?: (i: number) => boolean) {
@@ -141,7 +155,7 @@ export function drawNeonText(ctx: CanvasRenderingContext2D, s: string, x: number
     for (let p = 0; p < 64; p++) {
       if (!g[p]) continue;
       const px = x + (i * 7 + (p & 7)) * scale, py = y + (p >> 3) * scale;
-      ctx.fillStyle = dead ? "#2a1838" : color;
+      ctx.fillStyle = dead ? deadColor(color) : color;
       ctx.fillRect(px, py, scale, scale);
       if (!dead && scale >= 2) {
         ctx.fillStyle = core;

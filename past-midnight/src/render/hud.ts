@@ -228,41 +228,45 @@ export class Hud {
   // ------------------------------------------------------------------ combo
   private drawCombo(g: CanvasRenderingContext2D, W: World, t: number) {
     const m = W.mult;
-    const x = VIEW_W - 16, y = 88;
+    if (W.phase === "entering") return;
+    // in THE HOUSE's arena the right side belongs to the cabinet and the arcade sign, so the counter moves left
+    const left = W.phase === "boss" || W.phase === "outro";
+    const ax = left ? 14 : VIEW_W - 16, y = left ? 54 : 88;
     if (m < 2 && W.comboDrop <= 0) return;
     if (m >= 2) {
       const pop = W.comboPop;
-      const scaleK = 1 + ease.outElastic(1 - pop) * 0 + pop * 0.9;
-      const s = Math.min(4, Math.max(2, Math.round(3 * scaleK)));
+      const s = Math.min(4, Math.max(2, Math.round(3 * (1 + pop * 0.9))));
       const shake = pop > 0 ? Math.round((hash1(Math.floor(t * 60)) - 0.5) * pop * 8) : 0;
       const shakeY = pop > 0 ? Math.round((hash1(Math.floor(t * 60) + 9) - 0.5) * pop * 6) : 0;
       const col = m >= 10 ? (Math.floor(t * 16) % 2 ? "#ffffff" : P.pink) : m >= 7 ? P.pink : m >= 4 ? "#ff8a5a" : P.yellow;
       const txt = `x${m}`;
       const w = textWidth(txt, s);
+      const nx = left ? ax : ax - w;
       if (pop > 0) {
         g.globalCompositeOperation = "lighter";
         g.strokeStyle = rgba(col, pop * 0.8);
         g.lineWidth = 2;
         g.beginPath();
-        g.arc(x - w / 2, y + 4 * s, 6 + (1 - pop) * 26, 0, Math.PI * 2);
+        g.arc(nx + w / 2, y + 4 * s, 6 + (1 - pop) * 26, 0, Math.PI * 2);
         g.stroke();
         g.globalCompositeOperation = "source-over";
       }
-      drawMicro(g, "COMBO", x - 1, y - 9 + shakeY, m >= 10 ? P.pink : "#c9b8ff", 1, "right");
-      drawText(g, txt, x - w + shake, y + shakeY, col, { scale: s, outline: "#0b0614", shadow: "#5a0a30", shadowOffset: 1 });
+      drawMicro(g, "COMBO", left ? ax : ax - 1, y - 9 + shakeY, m >= 10 ? P.pink : "#c9b8ff", 1, left ? "left" : "right");
+      drawText(g, txt, nx + shake, y + shakeY, col, { scale: s, outline: "#0b0614", shadow: "#5a0a30", shadowOffset: 1 });
       // window bar
       const k = clamp(W.comboT / 1.4, 0, 1);
+      const bx = left ? ax : ax - 44;
       g.fillStyle = "#05020a";
-      g.fillRect(x - 44, y + 8 * s + 3, 45, 3);
+      g.fillRect(bx, y + 8 * s + 3, 45, 3);
       g.fillStyle = col;
-      g.fillRect(x - 43, y + 8 * s + 4, Math.round(43 * k), 1);
+      g.fillRect(bx + 1, y + 8 * s + 4, Math.round(43 * k), 1);
       if (m >= 10) {
         const mk = W.comboMaxFlash;
-        drawText(g, "MAX", x - w - 2 + shake, y + 8 * s + 9, Math.floor(t * 10) % 2 ? P.yellow : "#ffffff", { outline: "#0b0614", alpha: 0.6 + 0.4 * mk });
+        drawText(g, "MAX", nx - (left ? 0 : 2) + shake, y + 8 * s + 9, Math.floor(t * 10) % 2 ? P.yellow : "#ffffff", { outline: "#0b0614", alpha: 0.6 + 0.4 * mk });
       }
     } else if (W.comboDrop > 0) {
       const k = 1 - W.comboDrop;
-      drawText(g, "x1", x - 16, y + Math.round(ease.inQuad(k) * 30), "#5a4a7a", { scale: 2, alpha: 1 - k });
+      drawText(g, "x1", left ? ax : ax - 16, y + Math.round(ease.inQuad(k) * 30), "#5a4a7a", { scale: 2, alpha: 1 - k });
     }
   }
 
@@ -375,12 +379,12 @@ export class Hud {
 
   private drawBossCard(g: CanvasRenderingContext2D, W: World) {
     const T = W.bossCard;
-    if (T < 0 || T > 1.9) return;
+    if (T < 0 || T > 1.3) return;
     const text = "THE HOUSE";
     const s = 4;
     const w = textWidth(text, s);
     const x0 = Math.round((VIEW_W - w) / 2), y = 64;
-    const outK = ease.inCubic(clamp((T - 1.5) / 0.4, 0, 1));
+    const outK = ease.inCubic(clamp((T - 1.0) / 0.3, 0, 1));
     for (let i = 0; i < text.length; i++) {
       const k = ease.outBounce(clamp((T - i * 0.04) / 0.35, 0, 1));
       const yy = Math.round(y - (1 - k) * 60 - outK * 20);

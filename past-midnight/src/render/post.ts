@@ -116,7 +116,7 @@ void main(){
     if (r > 1.0 - uGlitch*0.55) p.x += (hash(vec2(band*3.1, uFrame)) - 0.5) * 60.0 * uGlitch;
   }
   vec2 cdir = (p - vec2(${VIEW_W}.0, ${VIEW_H}.0)*0.5) / ${VIEW_W}.0;
-  float ca = (0.1 + uAb * 1.5 + uGlitch * 4.0) * uCaOn * (0.2 + length(cdir)*2.6);
+  float ca = (0.1 + min(uAb, 2.0) * 0.9 + uGlitch * 4.0) * uCaOn * (0.2 + length(cdir)*2.6);
   vec3 col;
   if (ca > 0.12) {
     vec2 o2 = normalize(cdir + 1e-5) * ca;

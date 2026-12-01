@@ -429,7 +429,7 @@ export class SceneRenderer {
     g.drawImage(this.city.glowSprite("#ff3fa4", 30, 0.3), mx - 44, my - 6);
     g.drawImage(lm, mx - 36, my + 4);
     // vertical blade sign
-    const bx = A.doorX + 72;
+    const bx = A.doorX + 112;
     g.fillStyle = "#0c0614";
     g.fillRect(bx, top + 14, 12, 66);
     const on = noise1(t * 5, 9) > 0.1;
@@ -482,7 +482,7 @@ export class SceneRenderer {
       const fl = noise1(t * 7, s.seed);
       const black = fl < 0.05 + W.chaos * 0.03;
       const badIdx = Math.floor(hash1(s.seed) * s.text.length);
-      const off = (i: number) => black || (i === badIdx && noise1(t * 16, s.seed + 9) < 0.35);
+      const off = (i: number) => black || (i === badIdx && noise1(t * 16, s.seed + 9) < 0.16);
       // light: glow behind the letters + a coloured pool on the wet roof
       if (!black) {
         g.globalCompositeOperation = "lighter";
@@ -681,10 +681,12 @@ export class SceneRenderer {
     // coin mouth glow when firing
     if (b.state === "barrage") g.drawImage(this.city.glowSprite("#ffd34d", 16, 0.6), x + 31 - 16, y + 139 - 16);
     if (b.hitFlash > 0) {
-      // white hit-flash in the cabinet's own silhouette
-      g.globalAlpha = Math.min(1, b.hitFlash / 0.06) * 0.75;
-      g.drawImage(this.whiten(this.cabinet), x, y);
+      // hit flash: the cabinet overexposes (additive) instead of turning into a flat white block
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha = Math.min(1, b.hitFlash / 0.05) * 0.85;
+      g.drawImage(this.cabinet, x, y);
       g.globalAlpha = 1;
+      g.globalCompositeOperation = "source-over";
     }
     // laser curtain
     if (b.beamOn || (b.state === "sweep" && b.beamWarn < 1)) this.drawBeam(g, t);
